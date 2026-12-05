@@ -9,7 +9,7 @@ This repository contains the app-shaped command-line tools for
   scripts.
 
 The packages were extracted from
-[`evmts/tevm-monorepo`](https://github.com/evmts/tevm-monorepo) with their
+[`evmts/tevm`](https://github.com/evmts/tevm) with their
 Git history intact. Core TEVM packages remain independently published npm
 dependencies, so this repository can be versioned and released on its own.
 
@@ -77,15 +77,16 @@ pnpm docs:build  # static build to docs/dist/public
 pnpm docs:preview
 ```
 
-It deploys to [cli.tevm.sh](https://cli.tevm.sh/) on Vercel from `main`. The deploy job
-needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` secrets; without them it
-skips with a notice and stays green.
+The Docs workflow validates the static build and uploads the artifact. Vercel's Git
+integration deploys `main` to [cli.tevm.sh](https://cli.tevm.sh/) and posts preview
+deployments on pull requests.
 
 ## Releases
 
 Changesets describe version changes. Merges to `main` create or update a
 release pull request; merging that release pull request publishes public npm
-packages with provenance through GitHub Actions.
+packages with provenance once npm trusted publishing is configured for
+`evmts/tevm-cli` and `release.yml`.
 
 Package documentation is hosted at [cli.tevm.sh](https://cli.tevm.sh/). The
 umbrella TEVM documentation remains at [tevm.sh](https://tevm.sh/).

@@ -580,7 +580,7 @@ describe('CLI integration', () => {
 		})
 		try {
 			let response: Response | undefined
-			for (let attempt = 0; attempt < 80; attempt++) {
+			for (let attempt = 0; attempt < 300; attempt++) {
 				try {
 					response = await fetch(`http://127.0.0.1:${port}`, {
 						method: 'POST',

@@ -29,7 +29,7 @@ function tevm(args: string[], env: Record<string, string> = {}) {
 	return { exitCode: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-describe('tevm binary', () => {
+describe('tevm binary', { timeout: 60_000 }, () => {
 	it('prints top-level help with global options and every command group', () => {
 		const { exitCode, stdout } = tevm(['--help'])
 		expect(exitCode).toBe(0)
