@@ -9,6 +9,8 @@
 		"url": "git+https://github.com/evmts/tevm-cli.git"
 	},
 	"scripts": {
+		"bench": "node bench/run.mjs",
+		"bench:vitest": "pnpm --recursive --if-present run bench",
 		"build": "pnpm --recursive run build",
 		"changeset": "changeset",
 		"docs": "pnpm --filter @tevm/cli-docs run dev",
@@ -18,6 +20,7 @@
 		"lint": "biome check .",
 		"release": "pnpm build && changeset publish",
 		"test": "pnpm --recursive run test",
+		"test:fuzz": "node scripts/fuzz.mjs && pnpm --filter @tevm/cli test:fuzz && pnpm --filter tevm-run test:fuzz",
 		"typecheck": "pnpm --recursive run typecheck"
 	},
 	"devDependencies": {

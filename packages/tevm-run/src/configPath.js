@@ -1,6 +1,9 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const currentDir = dirname(fileURLToPath(import.meta.url))
 
 /**
  * Absolute path to the `plugins.js` that registers `@tevm/bun-plugin`.
@@ -9,7 +12,7 @@ import { join } from 'node:path'
  *
  * @type {string}
  */
-export const pluginsPath = join(__dirname, '..', 'plugins.js')
+export const pluginsPath = join(currentDir, '..', 'plugins.js')
 
 /**
  * Absolute path to the `bunfig.toml` shipped with the package.
@@ -28,7 +31,7 @@ export const pluginsPath = join(__dirname, '..', 'plugins.js')
  * // /path/to/node_modules/tevm-run/bunfig.toml
  * ```
  */
-export const configPath = join(__dirname, '..', 'bunfig.toml')
+export const configPath = join(currentDir, '..', 'bunfig.toml')
 
 /** @type {string | undefined} */
 let cachedRuntimeConfigPath

@@ -48,19 +48,23 @@ pnpm lint
 pnpm typecheck
 pnpm build
 pnpm test
+pnpm test:fuzz
+pnpm bench
 ```
 
 `tevm-run` itself executes and tests scripts with Bun, so Bun must also be
-installed when working on that package.
+installed when working on that package. See [`AGENTS.md`](./AGENTS.md) for
+maintainer invariants, security boundaries, and `jj` workflow conventions.
 
-### Test suites
+### Test, Fuzz & Benchmark Suites
 
 | Suite | Command | What it covers |
 | --- | --- | --- |
 | Unit + e2e | `pnpm test` | Both packages. `tevm-cli` builds first, then spawns the real `tevm` binary (`src/tests/`); `tevm-run` spawns the real `tevm-run` binary (`src/tevm-run.spec.ts`). |
 | CLI e2e only | `pnpm --filter @tevm/cli test:e2e` | `--help`, `--version`, unknown commands, missing `--session` names, bad sessions, plus full session, deploy, and `serve` flows. |
-| Fuzz | `pnpm --filter @tevm/cli test:fuzz`, `pnpm --filter tevm-run test:fuzz` | fast-check properties for global-option parsing, session names, block numbers, and `tevm-run` argv forwarding at 5000 runs. The default `pnpm test` runs them at 500. |
-| Bench | `pnpm --filter @tevm/cli bench`, `pnpm --filter tevm-run bench` | Vitest benchmarks for argument parsing, session helpers, and JSON output. |
+| Adversarial Fuzz | `pnpm test:fuzz` | Deterministic 750-trial adversarial CLI args/flags/ports/RPC-URLs/injection fuzzer (`scripts/fuzz.mjs`) plus 5,000-run `fast-check` suites for `@tevm/cli` and `tevm-run`. |
+| Benchmarks | `pnpm bench` | Reproducible warmup + `p50`/`p95`/`p99`/`IQR`/`ops/s` microbenchmarks (`bench/run.mjs`) measuring CLI option parsing, session helpers, JSON envelope serialization, and `tevm-run` dispatch throughput (`-- --smoke` for CI). |
+| Vitest Benchmarks | `pnpm bench:vitest` | Per-package Vitest benchmark suites for `@tevm/cli` and `tevm-run`. |
 
 Tests that need a live fork RPC read `TEVM_RPC_URLS_MAINNET` and
 `TEVM_RPC_URLS_OPTIMISM`. Locally they fall back to public RPCs; in CI they skip
