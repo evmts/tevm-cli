@@ -1,0 +1,6 @@
+safety:
+  title: Runtime boundary review
+  description: Track drift between reviewed files and production source.
+  run: sh .uphill/measure.sh
+  audit-drift:
+    description: Every scanned runtime boundary must match its reviewed digest.

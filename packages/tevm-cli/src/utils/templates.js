@@ -12,7 +12,7 @@ import { isViemAction } from './clients.js'
  * @returns {string} - The formatted string
  */
 function parseArgsForTemplate(value) {
-	if (typeof value !== 'string') return `${value}`
+	if (typeof value !== 'string') return JSON.stringify(value)
 
 	try {
 		// Only try to parse if it looks like JSON
@@ -25,7 +25,7 @@ function parseArgsForTemplate(value) {
 	}
 
 	// Return as quoted string
-	return `"${value}"`
+	return JSON.stringify(value)
 }
 
 /**
@@ -93,16 +93,23 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 
 			// Handle different value types
 			if (typeof value === 'bigint') {
-				return `    ${key}: BigInt("${value.toString()}")`
+				return `    ${JSON.stringify(key)}: BigInt("${value.toString()}")`
 			} else if (key === 'abi') {
 				// Skip abi in params string - we'll handle it separately
 				return null
 			} else if (key === 'args') {
-				return `    ${key}: ${parseArgsForTemplate(value)}`
+				return `    ${JSON.stringify(key)}: ${parseArgsForTemplate(value)}`
+			} else if (
+				isViem &&
+				['value', 'gas', 'gasPrice', 'maxFeePerGas', 'maxPriorityFeePerGas'].includes(key) &&
+				typeof value === 'string' &&
+				/^\d+$/.test(value)
+			) {
+				return `    ${JSON.stringify(key)}: BigInt(${JSON.stringify(value)})`
 			} else if (typeof value === 'string') {
-				return `    ${key}: "${value.replace(/"/g, '\\"')}"` // Escape quotes
+				return `    ${JSON.stringify(key)}: ${JSON.stringify(value)}`
 			} else if (typeof value === 'boolean' || typeof value === 'number') {
-				return `    ${key}: ${value}`
+				return `    ${JSON.stringify(key)}: ${value}`
 			}
 			return null
 		})
@@ -166,22 +173,14 @@ ${abiParam}${paramsStr}${onStepHandler}
 	// Create the final script template
 	if (isViem) {
 		// For Viem actions
-		let formattedViemParams = functionCall
-
-		// Fix numeric values in Viem calls
-		formattedViemParams = formattedViemParams.replace(
-			/"(value|gas|gasPrice|maxFeePerGas|maxPriorityFeePerGas)": "(\d+)"/g,
-			'"$1": BigInt("$2")',
-		)
-
 		return `import { createPublicClient, http } from 'viem'
 ${needsERC20 ? "import { ERC20 } from '@tevm/contract'" : ''}
 
 const client = createPublicClient({
-  transport: http('${options['rpc'] || 'http://localhost:8545'}')
+  transport: http(${JSON.stringify(options['rpc'] || 'http://localhost:8545')})
 })
 
-client.${formattedViemParams}
+client.${functionCall}
   .then(console.log)
   .catch((error) => {
     console.error(error)
@@ -195,7 +194,7 @@ import { http } from '@tevm/jsonrpc'
 ${needsERC20 ? "import { ERC20 } from '@tevm/contract'" : ''}
 
 const client = createMemoryClient({
-  fork: {transport: http('${options['rpc'] || 'http://localhost:8545'}')}
+  fork: {transport: http(${JSON.stringify(options['rpc'] || 'http://localhost:8545')})}
 })
 
 client.${functionCall}

@@ -1,0 +1,8 @@
+(set-logic QF_SLIA)
+(declare-const token String)
+(declare-const prior Bool)
+(define-fun mode () Bool (ite (= token "--json") true (ite (= token "--no-json") false (ite (str.prefixof "--json=" token) (distinct (str.substr token 7 (str.len token)) "false") prior))))
+(assert (str.prefixof "--json=" token))
+(check-sat)
+(assert (distinct mode (distinct token "--json=false")))
+(check-sat)

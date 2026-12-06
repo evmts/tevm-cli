@@ -1,0 +1,10 @@
+(set-logic QF_LIA)
+(declare-const child Int)
+(declare-const setupFailed Bool)
+(assert (and (<= 0 child) (< child 256)))
+; Bun rejects on nonzero status. The top-level catch maps every rejection to 1.
+(define-fun rejected () Bool (or setupFailed (distinct child 0)))
+(define-fun status () Int (ite rejected 1 0))
+(check-sat)
+(assert (distinct (= status 0) (and (= child 0) (not setupFailed))))
+(check-sat)

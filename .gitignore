@@ -13,3 +13,4 @@ coverage/
 .tmp-cli-verification/
 .vocs/
 .vercel/
+verify/lean/.lake/

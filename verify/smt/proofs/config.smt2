@@ -1,0 +1,11 @@
+(set-logic QF_SLIA)
+; join adds one separator after mkdtemp's absolute, non-trailing-slash result.
+(declare-const dir String)
+(assert (str.prefixof "/" dir))
+(assert (not (str.suffixof "/" dir)))
+(define-fun prefix () String (str.++ dir "/"))
+(define-fun path () String (str.++ prefix "bunfig.toml"))
+(define-fun relative () String (str.substr path (str.len prefix) (str.len path)))
+(check-sat)
+(assert (or (not (str.prefixof prefix path)) (str.contains relative "/") (= relative "..") (= relative ".")))
+(check-sat)

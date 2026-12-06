@@ -1,0 +1,9 @@
+name = "Tevm"
+defaultTargets = ["oracle"]
+
+[[lean_lib]]
+name = "JsonMode"
+
+[[lean_exe]]
+name = "oracle"
+root = "Main"

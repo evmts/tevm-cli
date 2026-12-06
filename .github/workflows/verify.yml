@@ -1,0 +1,17 @@
+name: Formal verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y z3 elan
+      - run: cd verify/lean && lake build
+      - run: python3 verify/smt/run_smt_suite.py && python3 scripts/check-safety-audit.py
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile && pnpm --filter @tevm/cli build && node verify/differential.mjs

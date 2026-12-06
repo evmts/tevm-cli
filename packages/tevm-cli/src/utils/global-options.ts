@@ -4,6 +4,13 @@ export type NormalizedCliArguments = {
 	session?: string
 }
 
+function jsonFlag(value: string | undefined): boolean | undefined {
+	if (value === '--json') return true
+	if (value === '--no-json') return false
+	if (value?.startsWith('--json=')) return value.slice('--json='.length) !== 'false'
+	return undefined
+}
+
 /**
  * Normalize global options before Pastel routes to a command.
  *
@@ -22,16 +29,9 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 
 	for (let index = 2; index < argv.length; index++) {
 		const value = argv[index]
-		if (value === '--json') {
-			json = true
-			continue
-		}
-		if (value === '--no-json') {
-			json = false
-			continue
-		}
-		if (value?.startsWith('--json=')) {
-			json = value.slice('--json='.length) !== 'false'
+		const flag = jsonFlag(value)
+		if (flag !== undefined) {
+			json = flag
 			continue
 		}
 		if (value === '--session') {
@@ -101,10 +101,7 @@ export function formatGlobalOptionsError(
 ): { stream: 'stdout' | 'stderr'; text: string } {
 	const message = error instanceof Error ? error.message : String(error)
 	const args = argv.slice(2)
-	const json =
-		args.includes('--json') ||
-		args.some((value) => value.startsWith('--json=') && value !== '--json=false') ||
-		(process.env['TEVM_JSON'] === 'true' && !args.includes('--no-json'))
+	const json = args.reduce((mode, value) => jsonFlag(value) ?? mode, process.env['TEVM_JSON'] === 'true')
 	if (!json) {
 		return { stream: 'stderr', text: `error: ${message}\n` }
 	}

@@ -1,0 +1,6 @@
+{
+	"packages/tevm-cli/src/utils/global-options.ts": "bbfb6a21d2edb785c7bb52f8fa32e2e2d8b0b93446aa35daf9bba63bceefb5c3",
+	"packages/tevm-run/src/configPath.js": "752923358df4c3c17ba6e7d349983df5d53ef9105a93bc996b0cace04eeaadec",
+	"packages/tevm-run/src/tevm-run.js": "fc626bff219f80d09a53ad0939c28ae71a470941a025da6cc32ca1f3216d95e3",
+	"packages/tevm-run/src/run.js": "e58277730615eb65925db30a780e492349160d90eb212bdb415c447abee6ff15"
+}

@@ -9,6 +9,7 @@
  * Usage:
  *   node bench/run.mjs [--smoke] [--iterations <n>] [--json] [--help]
  */
+import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
@@ -125,6 +126,29 @@ const sampleState = {
 
 let results
 try {
+	const normalized = normalizeGlobalOptions(sampleArgv)
+	assert.deepEqual(normalized, {
+		argv: [...sampleArgv.slice(0, 3), ...sampleArgv.slice(6)],
+		json: true,
+		session: 'mainnet-fork',
+	})
+	const failure = formatGlobalOptionsError(['node', 'tevm', 'call', '--json', '--session'], new Error('missing'))
+	assert.deepEqual(JSON.parse(failure.text), { ok: false, command: 'call', error: { message: 'missing' } })
+	assert.equal(getSessionPath('mainnet-fork', '/tmp/tevm-sessions'), '/tmp/tevm-sessions/mainnet-fork.json')
+	assert.equal(parseSessionBlockNumber('21456789', 'blockNumber'), 21456789n)
+	const account = Object.keys(sampleState.state)[0]
+	const storage = normalizeSessionState(sampleState).state[account].storage
+	assert.deepEqual(storage, { '0x00': `0x${'2a'.padStart(64, '0')}`, '0x01': `0x${'deadbeef'.padStart(64, '0')}` })
+	assert.deepEqual(JSON.parse(formatJsonSuccess('height', { height: 21456789n }, 'mainnet-fork')), {
+		ok: true,
+		command: 'height',
+		result: { height: '21456789' },
+		session: 'mainnet-fork',
+	})
+	assert.deepEqual(parseArgs(sampleRunArgv).positionals, sampleRunArgv.slice(2))
+	const dispatch = runArgs(sampleRunArgv[2], sampleRunArgv.slice(3))
+	assert.match(dispatch[1], /^--config=.+bunfig\.toml$/)
+	assert.deepEqual([dispatch[0], ...dispatch.slice(2)], ['run', '--install=fallback', ...sampleRunArgv.slice(2)])
 	results = [
 		runBench('@tevm/cli normalizeGlobalOptions', () => normalizeGlobalOptions(sampleArgv)),
 		runBench('@tevm/cli formatGlobalOptionsError(--json)', () =>

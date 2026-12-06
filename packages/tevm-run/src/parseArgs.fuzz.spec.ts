@@ -20,8 +20,7 @@ describe('parseArgs fuzz', () => {
 	it('forwards every argument after the script path unchanged', () => {
 		fc.assert(
 			fc.property(entry, scriptPath, forwarded, (bin, script, rest) => {
-				const filtered = rest.filter((value) => !/(^|[\\/])tevm-run(\.js)?$/.test(value))
-				expect(parseArgs(['bun', bin, script, ...filtered]).positionals).toEqual([script, ...filtered])
+				expect(parseArgs(['bun', bin, script, ...rest]).positionals).toEqual([script, ...rest])
 			}),
 			{ numRuns: runs },
 		)
@@ -30,13 +29,15 @@ describe('parseArgs fuzz', () => {
 	it('either returns a non-empty script path or throws a typed error for arbitrary argv', () => {
 		fc.assert(
 			fc.property(fc.array(fc.string({ maxLength: 30 }), { maxLength: 12 }), (argv) => {
+				let positionals: string[]
 				try {
-					const { positionals } = parseArgs(argv)
-					expect(positionals.length).toBeGreaterThan(0)
-					expect(argv.join('\0').endsWith(positionals.join('\0'))).toBe(true)
+					positionals = parseArgs(argv).positionals
 				} catch (error) {
 					expect(error).toBeInstanceOf(Error)
+					return
 				}
+				expect(positionals.length).toBeGreaterThan(0)
+				expect(argv.slice(-positionals.length)).toEqual(positionals)
 			}),
 			{ numRuns: runs },
 		)
