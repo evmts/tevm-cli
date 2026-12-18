@@ -27,7 +27,7 @@
 		"./package.json": "./package.json"
 	},
 	"engines": {
-		"node": "^24.0.0"
+		"node": "^24.24.0 || ^26.15.1"
 	},
 	"publishConfig": {
 		"access": "public",
@@ -52,7 +52,7 @@
 		"dist"
 	],
 	"dependencies": {
-		"@tanstack/react-query": "^5.100.11",
+		"@tanstack/react-query": "^5.108.9",
 		"@tevm/actions": "^1.0.0-next.149",
 		"@tevm/base-bundler": "^1.0.0-next.149",
 		"@tevm/bundler-cache": "^1.0.0-next.148",
@@ -63,34 +63,34 @@
 		"@tevm/utils": "^1.0.0-next.148",
 		"@types/glob": "^9.0.0",
 		"@types/json-bigint": "^1.0.4",
-		"effect": "3.21.2",
+		"effect": "3.22.6",
 		"figures": "^6.1.0",
-		"glob": "^13.0.6",
-		"ink": "^7.0.3",
+		"glob": "^15.0.8",
+		"ink": "^8.0.0",
 		"ink-big-text": "^2.0.0",
-		"ink-gradient": "^4.0.0",
+		"ink-gradient": "^4.0.1",
 		"ink-select-input": "^6.2.0",
 		"ink-spinner": "^5.0.0",
 		"ink-text-input": "^6.0.0",
 		"json-bigint": "^1.0.0",
 		"pastel": "^4.0.1",
-		"react": "^19.2.6",
-		"solc": "^0.8.35",
-		"viem": "2.37.12",
-		"zod": "^4.4.3",
-		"zustand": "^5.0.13"
+		"react": "^19.3.1",
+		"solc": "^0.8.39",
+		"viem": "2.58.14",
+		"zod": "^4.6.7",
+		"zustand": "^5.1.0"
 	},
 	"devDependencies": {
-		"@sindresorhus/tsconfig": "^8.1.0",
+		"@sindresorhus/tsconfig": "^9.0.0",
 		"@tevm/tsconfig": "^1.0.0-next.142",
 		"@types/ink-big-text": "^1.2.4",
 		"@types/ink-gradient": "^2.0.4",
-		"@types/node": "^24.10.9",
-		"@types/react": "^19.2.14",
-		"fast-check": "^4.11.0",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
+		"fast-check": "^5.0.1",
 		"ink-testing-library": "^4.0.0",
-		"tsx": "^4.22.2",
+		"tsx": "^4.23.16",
 		"typescript": "^6.0.3",
-		"vitest": "^4.1.6"
+		"vitest": "^5.1.2"
 	}
 }

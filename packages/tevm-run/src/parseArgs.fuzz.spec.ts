@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { parseArgs } from './parseArgs.js'
 
 const runs = Number(process.env['FUZZ_RUNS'] ?? 500)
