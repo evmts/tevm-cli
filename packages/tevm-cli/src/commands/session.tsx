@@ -52,9 +52,7 @@ type Props = {
 }
 
 type SessionCommandState =
-	| { status: 'loading' }
-	| { status: 'done'; session: CliSession; path?: string }
-	| { status: 'error'; error: Error }
+	{ status: 'loading' } | { status: 'done'; session: CliSession; path?: string } | { status: 'error'; error: Error }
 
 export default function Session({ args: [name], options }: Props) {
 	const [state, setState] = useState<SessionCommandState>({ status: 'loading' })

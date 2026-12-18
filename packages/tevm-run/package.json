@@ -57,7 +57,7 @@
 		"fast-check": "^5.0.1",
 		"tevm": "^1.0.0-next.149",
 		"typescript": "^6.0.3",
-		"viem": "2.58.14",
+		"viem": "2.46.0",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {

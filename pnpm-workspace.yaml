@@ -17,4 +17,4 @@ minimumReleaseAgeExclude:
   - minimatch@11.0.16
 
 overrides:
-  "viem": "2.58.14"
+  "viem": "2.46.0"
