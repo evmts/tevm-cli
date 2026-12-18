@@ -23,11 +23,25 @@ type ItemProps = {
 }
 
 const IndicatorComponent = ({ isSelected }: IndicatorProps) => {
-	return <Box marginRight={1}>{isSelected ? <Text color="#B19CD9">{mainSymbols.pointer}</Text> : <Text> </Text>}</Box>
+	return (
+		<Box marginRight={1}>
+			{isSelected ? (
+				<Text bold color="cyan">
+					{mainSymbols.pointer}
+				</Text>
+			) : (
+				<Text> </Text>
+			)}
+		</Box>
+	)
 }
 
 const ItemComponent = ({ label, isSelected }: ItemProps) => {
-	return <Text color={isSelected ? '#A4DDED' : 'white'}>{label}</Text>
+	return (
+		<Text bold={isSelected} color={isSelected ? 'cyan' : undefined}>
+			{label}
+		</Text>
+	)
 }
 
 export const SelectInput = ({ items, onSelect }: Props) => {

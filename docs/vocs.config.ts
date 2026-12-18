@@ -30,7 +30,7 @@ export default defineConfig({
 	accentColor: 'light-dark(#0085FF, #4DA6FF)',
 	colorScheme: 'light dark',
 	editLink: {
-		pattern: 'https://github.com/evmts/tevm-cli/edit/main/docs/pages/:path',
+		link: 'https://github.com/evmts/tevm-cli/edit/main/docs/pages/:path',
 		text: 'Edit on GitHub',
 	},
 	socials: [{ icon: 'github', link: 'https://github.com/evmts/tevm-cli' }],

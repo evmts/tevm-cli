@@ -114,13 +114,13 @@ export function CommandExplorer() {
 
 	return (
 		<div className="tevm-playground">
-			<div className="tevm-command-grid">
+			<div className="tevm-command-grid" role="group" aria-label="Command">
 				{NAMES.map((name) => (
 					<button
 						key={name}
 						type="button"
 						className="tevm-command-chip"
-						data-active={name === active}
+						aria-pressed={name === active}
 						onClick={() => setActive(name)}
 					>
 						{name}
@@ -130,7 +130,7 @@ export function CommandExplorer() {
 			{demo && (
 				<>
 					<p className="tevm-command-desc">{demo.description}</p>
-					<AnimatedTerminal key={active} script={demo.script} title={`tevm ${active}`} loop={false} />
+					<AnimatedTerminal key={active} script={demo.script} title={active === 'tevm-run' ? active : `tevm ${active}`} loop={false} />
 				</>
 			)}
 		</div>

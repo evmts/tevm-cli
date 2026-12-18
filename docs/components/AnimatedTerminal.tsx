@@ -40,8 +40,18 @@ export function AnimatedTerminal({
 	loop?: boolean
 }) {
 	const [steps, setSteps] = useState<RenderedStep[]>([])
+	const [showAll, setShowAll] = useState(true)
 
 	useEffect(() => {
+		const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+		const update = () => setShowAll(motion.matches)
+		update()
+		motion.addEventListener('change', update)
+		return () => motion.removeEventListener('change', update)
+	}, [])
+
+	useEffect(() => {
+		if (showAll) return
 		let cancelled = false
 		const isCancelled = () => cancelled
 
@@ -75,7 +85,11 @@ export function AnimatedTerminal({
 		return () => {
 			cancelled = true
 		}
-	}, [script, loop])
+	}, [script, loop, showAll])
+
+	const visibleSteps = showAll
+		? script.map(({ command, output }) => ({ command, typed: command.length, revealed: output.length, done: true }))
+		: steps
 
 	return (
 		<div className="tevm-terminal">
@@ -84,13 +98,16 @@ export function AnimatedTerminal({
 				<span className="tevm-terminal-dot" />
 				<span className="tevm-terminal-dot" />
 				<span className="tevm-terminal-title">{title}</span>
+				<button type="button" className="tevm-terminal-toggle" onClick={() => setShowAll(!showAll)}>
+					{showAll ? 'Replay' : 'Show all'}
+				</button>
 			</div>
 			<div className="tevm-terminal-body">
-				{steps.map((step, i) => (
+				{visibleSteps.map((step, i) => (
 					<TerminalStepView key={`${i}-${step.command}`} step={step} script={script[i]} />
 				))}
 				<span className="tevm-term-line">
-					<span className="tevm-term-prompt">$</span> <span className="tevm-term-cursor" />
+					<span className="tevm-term-prompt">$</span> {!showAll && <span className="tevm-term-cursor" />}
 				</span>
 			</div>
 		</div>
