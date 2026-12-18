@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { parseArgs } from './parseArgs.js'
 
 const runs = Number(process.env['FUZZ_RUNS'] ?? 500)
@@ -17,8 +17,8 @@ describe('parseArgs fuzz', () => {
 	})
 	afterAll(() => errorSpy.mockRestore())
 
-	it('forwards every argument after the script path unchanged', () => {
-		fc.assert(
+	it('forwards every argument after the script path unchanged', async () => {
+		await fc.assert(
 			fc.property(entry, scriptPath, forwarded, (bin, script, rest) => {
 				expect(parseArgs(['bun', bin, script, ...rest]).positionals).toEqual([script, ...rest])
 			}),
@@ -26,8 +26,8 @@ describe('parseArgs fuzz', () => {
 		)
 	})
 
-	it('either returns a non-empty script path or throws a typed error for arbitrary argv', () => {
-		fc.assert(
+	it('either returns a non-empty script path or throws a typed error for arbitrary argv', async () => {
+		await fc.assert(
 			fc.property(fc.array(fc.string({ maxLength: 30 }), { maxLength: 12 }), (argv) => {
 				let positionals: string[]
 				try {

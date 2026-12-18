@@ -38,11 +38,11 @@ bunx tevm-run ./script.ts
 
 ## Development
 
-This workspace uses Node 24 and pnpm 9.
+This workspace uses Node 26 and pnpm 12.
 
 ```sh
 nvm use
-corepack enable
+npm install --global pnpm@12.30.1
 pnpm install
 pnpm lint
 pnpm typecheck

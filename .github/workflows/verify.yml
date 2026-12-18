@@ -13,5 +13,5 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile && pnpm --filter @tevm/cli build && node verify/differential.mjs

@@ -4,6 +4,8 @@
 		"moduleResolution": "node16",
 		"module": "Node16",
 		"checkJs": true,
+		"strict": true,
+		"exactOptionalPropertyTypes": false,
 		"rootDir": "src",
 		"outDir": "dist"
 	},

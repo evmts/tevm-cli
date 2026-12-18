@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { afterEach, describe, expect, it } from 'vitest'
 import { normalizeGlobalOptions } from './global-options.js'
 import { getSessionPath, parseSessionBlockNumber } from './session.js'
@@ -24,8 +24,8 @@ const commandArg = fc.string({ maxLength: 20 }).filter((value) => !isGlobal(valu
 const sessionName = fc.stringMatching(/^[a-zA-Z0-9._-]{1,16}$/)
 
 describe('normalizeGlobalOptions fuzz', () => {
-	it('passes command arguments through in order when no global flags are present', () => {
-		fc.assert(
+	it('passes command arguments through in order when no global flags are present', async () => {
+		await fc.assert(
 			fc.property(fc.array(commandArg, { maxLength: 12 }), (args) => {
 				delete process.env['TEVM_JSON']
 				delete process.env['TEVM_SESSION']
@@ -38,8 +38,8 @@ describe('normalizeGlobalOptions fuzz', () => {
 		)
 	})
 
-	it('strips --json and --session from any position and keeps the remaining order', () => {
-		fc.assert(
+	it('strips --json and --session from any position and keeps the remaining order', async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(commandArg, { maxLength: 8 }),
 				sessionName,
@@ -64,8 +64,8 @@ describe('normalizeGlobalOptions fuzz', () => {
 		)
 	})
 
-	it('rejects --session without a name instead of consuming the next flag', () => {
-		fc.assert(
+	it('rejects --session without a name instead of consuming the next flag', async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(commandArg, { maxLength: 6 }),
 				fc.constantFrom([], ['--json'], ['--rpc'], ['-v']),
@@ -81,8 +81,8 @@ describe('normalizeGlobalOptions fuzz', () => {
 })
 
 describe('session input fuzz', () => {
-	it('only accepts session names that stay inside the session directory', () => {
-		fc.assert(
+	it('only accepts session names that stay inside the session directory', async () => {
+		await fc.assert(
 			fc.property(fc.string({ maxLength: 24 }), (name) => {
 				let sessionPath: string
 				try {
@@ -98,8 +98,8 @@ describe('session input fuzz', () => {
 		)
 	})
 
-	it('parses exactly the canonical decimal block numbers', () => {
-		fc.assert(
+	it('parses exactly the canonical decimal block numbers', async () => {
+		await fc.assert(
 			fc.property(
 				fc.oneof(fc.bigInt({ min: 0n, max: 2n ** 256n }).map(String), fc.string({ maxLength: 12 })),
 				(value) => {
