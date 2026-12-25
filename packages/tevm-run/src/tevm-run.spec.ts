@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -52,6 +52,32 @@ describe('tevm-run binary', () => {
 			expect(exitCode, stderr).toBe(0)
 			expect(stderr).not.toInclude('preload not found')
 			expect(JSON.parse(stdout.trim().split('\n').at(-1) ?? '')).toEqual(['--network', 'optimism', '-v', 'two words'])
+		},
+		processTimeout + 5_000,
+	)
+
+	it(
+		'does not load the Solidity plugin for a script without Solidity imports',
+		async () => {
+			// Loading the plugin parses this config, so it would fail the script.
+			const cwd = mkdtempSync(join(tmpdir(), 'tevm-run-e2e-'))
+			writeFileSync(join(cwd, 'tevm.config.json'), '{ not json')
+			const script = join(packageDirectory, 'example', 'vanilla.ts')
+			const { exitCode, stdout, stderr } = await tevmRun([script], cwd)
+			expect(exitCode, stderr).toBe(0)
+			expect(stdout).toBe(`[tevm-run] ${script}\nsuccess\n`)
+		},
+		processTimeout + 5_000,
+	)
+
+	it(
+		'reads the Tevm config from the starting directory when the script changes directory',
+		async () => {
+			const directory = realpathSync(mkdtempSync(join(tmpdir(), 'tevm-run-e2e-')))
+			writeFileSync(join(directory, 'tevm.config.json'), '{ not json')
+			const { exitCode, stdout, stderr } = await tevmRun(['./example/chdir.ts', directory])
+			expect(exitCode, stderr).toBe(0)
+			expect(stdout).toEndWith(`SimpleContract ${directory}\n`)
 		},
 		processTimeout + 5_000,
 	)

@@ -33,6 +33,7 @@ so `tevm-run` works from any working directory. It does two things:
 
 1. **Preloads `plugins.js`**, which registers [`@tevm/bun-plugin`](https://node.tevm.sh/reference/bundler-plugins).
    This is what teaches Bun's module resolver to compile `.sol` imports.
+   The compiler loads on the first `.sol` import, so scripts without one start quickly.
 2. **Sets `install.auto = "fallback"`**, so an import that is not in the local
    `node_modules` is fetched on demand instead of crashing the script.
 
