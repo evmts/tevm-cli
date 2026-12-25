@@ -1,0 +1,163 @@
+import { type ChildProcess, spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+// JSON-RPC 2.0 behaviour of the built `tevm serve` binary, as seen by a wallet or a library on the other end of
+// the socket. Expected ids and error codes come from the JSON-RPC 2.0 specification. Fully offline.
+
+const cliPath = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
+const chainId = '0x384'
+
+let child: ChildProcess
+let url: string
+
+async function freePort() {
+	const probe = createServer()
+	await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve))
+	const { port } = probe.address() as { port: number }
+	await new Promise((resolve) => probe.close(resolve))
+	return port
+}
+
+async function post(body: unknown) {
+	const response = await fetch(url, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: typeof body === 'string' ? body : JSON.stringify(body),
+		signal: AbortSignal.timeout(20_000),
+	})
+	const text = await response.text()
+	return { status: response.status, text, json: text ? JSON.parse(text) : undefined }
+}
+
+const request = (id: string | number, method: string, params: unknown[] = []) => ({
+	jsonrpc: '2.0',
+	id,
+	method,
+	params,
+})
+const notification = (method: string, params: unknown[] = []) => ({ jsonrpc: '2.0', method, params })
+
+async function balanceOf(address: string) {
+	return (await post(request(1, 'eth_getBalance', [address, 'latest']))).json.result
+}
+
+describe('tevm serve JSON-RPC protocol', { timeout: 30_000 }, () => {
+	beforeAll(async () => {
+		const port = await freePort()
+		url = `http://127.0.0.1:${port}`
+		const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('TEVM_')))
+		child = spawn(
+			process.execPath,
+			[cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--chain-id', '900', '--json'],
+			{ env, stdio: ['ignore', 'pipe', 'pipe'] },
+		)
+		// The success envelope is the documented signal that the server is ready for requests.
+		await new Promise<void>((resolve, reject) => {
+			let stdout = ''
+			let stderr = ''
+			child.stderr?.on('data', (chunk) => {
+				stderr += chunk
+			})
+			child.stdout?.on('data', (chunk) => {
+				stdout += chunk
+				try {
+					const envelope = JSON.parse(stdout)
+					if (envelope.ok) resolve()
+					else reject(new Error(stdout))
+				} catch {
+					// The envelope has not been fully written yet.
+				}
+			})
+			child.once('error', reject)
+			child.once('exit', (code) => reject(new Error(`tevm serve exited with ${code}: ${stdout}${stderr}`)))
+		})
+	}, 60_000)
+
+	afterAll(async () => {
+		if (!child || child.exitCode !== null) return
+		const exited = new Promise((resolve) => child.once('exit', resolve))
+		child.kill('SIGKILL')
+		await exited
+	})
+
+	it('answers a batch in order with one response per id and none for notifications', async () => {
+		const { status, json } = await post([
+			request('first', 'eth_chainId'),
+			notification('eth_chainId'),
+			request(2, 'tevm_noSuchMethod'),
+			// 0 is a valid id. Treating it as missing would leave the caller waiting forever.
+			request(0, 'eth_chainId'),
+		])
+		expect(status).toBe(200)
+		expect(json).toHaveLength(3)
+		expect(json[0]).toMatchObject({ jsonrpc: '2.0', id: 'first', result: chainId })
+		expect(json[1]).toMatchObject({ jsonrpc: '2.0', id: 2, error: { code: -32601 } })
+		expect(json[1]).not.toHaveProperty('result')
+		expect(json[2]).toMatchObject({ jsonrpc: '2.0', id: 0, result: chainId })
+		expect(json[2]).not.toHaveProperty('error')
+	})
+
+	it('executes notifications but sends no response body', async () => {
+		const single = '0x00000000000000000000000000000000000000a1'
+		const batched = '0x00000000000000000000000000000000000000a2'
+		expect(await balanceOf(single)).toBe('0x0')
+		expect(await balanceOf(batched)).toBe('0x0')
+
+		expect(await post(notification('anvil_setBalance', [single, '0x2a']))).toMatchObject({ status: 204, text: '' })
+		expect(await post([notification('anvil_setBalance', [batched, '0x2b'])])).toMatchObject({ status: 204, text: '' })
+		// A failing notification is silent too.
+		expect(await post(notification('tevm_noSuchMethod'))).toMatchObject({ status: 204, text: '' })
+
+		expect(await balanceOf(single)).toBe('0x2a')
+		expect(await balanceOf(batched)).toBe('0x2b')
+	})
+
+	it('reports a failed call against its own id', async () => {
+		const unknown = (await post(request('unknown', 'tevm_noSuchMethod'))).json
+		expect(unknown).toMatchObject({ jsonrpc: '2.0', id: 'unknown', error: { code: -32601 } })
+		expect(unknown.error.message).toContain('tevm_noSuchMethod')
+
+		const invalid = (await post(request(7, 'eth_call', [{ to: 'not-an-address' }, 'latest']))).json
+		expect(invalid).toMatchObject({ jsonrpc: '2.0', id: 7, error: { code: -32602 } })
+		expect(invalid).not.toHaveProperty('result')
+	})
+
+	it.each([
+		['truncated JSON', '{"jsonrpc":"2.0","id":1,', -32700],
+		['an empty body', '', -32700],
+		['an empty batch', '[]', -32600],
+		['a null request', 'null', -32600],
+		['a scalar request', '42', -32600],
+		['a request without a method', '{"jsonrpc":"2.0","id":1}', -32600],
+		['a non-string method', '{"jsonrpc":"2.0","id":1,"method":1}', -32600],
+	])('rejects %s with a null id and keeps serving', async (_, body, code) => {
+		expect((await post(body)).json).toMatchObject({ jsonrpc: '2.0', id: null, error: { code } })
+		expect((await post(request(1, 'eth_chainId'))).json).toMatchObject({ id: 1, result: chainId })
+	})
+
+	it('only accepts POST', async () => {
+		const response = await fetch(url, { signal: AbortSignal.timeout(20_000) })
+		expect(response.status).toBe(405)
+		expect(response.headers.get('allow')).toBe('POST')
+		expect(await response.text()).toBe('')
+	})
+
+	it('refuses to execute a body over 1 MiB but accepts one under it', async () => {
+		const address = '0x00000000000000000000000000000000000000a3'
+		const padded = (value: string, bytes: number) =>
+			JSON.stringify({ ...request(1, 'anvil_setBalance', [address, value]), padding: 'x'.repeat(bytes) })
+
+		expect((await post(padded('0x1', 1024 * 1024 - 1024))).json).not.toHaveProperty('error')
+		expect(await balanceOf(address)).toBe('0x1')
+
+		// The server may answer with an error or drop the connection. Either way the call must not run.
+		const rejected = await post(padded('0x2', 1024 * 1024)).then(
+			({ json }) => 'error' in json,
+			() => true,
+		)
+		expect(rejected).toBe(true)
+		expect(await balanceOf(address)).toBe('0x1')
+	})
+})
