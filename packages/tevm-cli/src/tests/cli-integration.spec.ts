@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -607,6 +608,39 @@ describe('CLI integration', () => {
 			])
 			if (child.exitCode === null) {
 				child.kill('SIGKILL')
+			}
+		}
+	}, 60_000)
+
+	it('answers browser preflights when serve is given --allow-origin', async () => {
+		const port = await freePort()
+		const origin = 'http://localhost:3000'
+		const child = spawn(
+			process.execPath,
+			[cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--allow-origin', origin, '--json'],
+			{
+				cwd: packageDirectory,
+				env: { ...process.env, TEVM_JSON: 'false' },
+				stdio: ['ignore', 'pipe', 'inherit'],
+			},
+		)
+		try {
+			// `serve --json` prints its envelope once the server is listening.
+			const outcome = await Promise.race([
+				once(child.stdout, 'data').then(() => 'listening'),
+				once(child, 'exit').then(() => 'exited'),
+			])
+			expect(outcome).toBe('listening')
+			const response = await fetch(`http://127.0.0.1:${port}`, {
+				method: 'OPTIONS',
+				headers: { origin, 'access-control-request-method': 'POST' },
+			})
+			expect(response.status).toBe(204)
+			expect(response.headers.get('access-control-allow-origin')).toBe(origin)
+		} finally {
+			if (child.exitCode === null) {
+				child.kill('SIGTERM')
+				await once(child, 'exit')
 			}
 		}
 	}, 60_000)

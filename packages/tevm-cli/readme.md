@@ -52,6 +52,9 @@ tevm contract \
 
 ```bash
 tevm serve --fork https://mainnet.optimism.io --port 8545
+
+# Let a frontend call the server from the browser
+tevm serve --port 8545 --allow-origin http://localhost:3000
 ```
 
 ### Create a New Project

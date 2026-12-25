@@ -82,6 +82,14 @@ export const options = zod.object({
 				description: 'Enable verbose logging of JSON-RPC requests',
 			}),
 		),
+	allowOrigin: zod
+		.string()
+		.optional()
+		.describe(
+			option({
+				description: 'Browser origin allowed to call the server, or * for any origin',
+			}),
+		),
 })
 
 type Props = {
@@ -132,6 +140,7 @@ export default function Serve({ options }: Props) {
 				forkBlockNumber: options.forkBlockNumber,
 				loggingLevel: options.loggingLevel,
 				verbose: options.verbose,
+				allowOrigin: options.allowOrigin,
 			})
 		},
 		retry: false,
