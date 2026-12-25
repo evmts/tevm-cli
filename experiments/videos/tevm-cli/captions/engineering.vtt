@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.583
+This command starts an EVM, changes one storage slot, and exits.
+
+2
+00:00:04.583 --> 00:00:09.875
+So how does the next command know? Follow the request through seven stages.
+
+3
+00:00:09.875 --> 00:00:15.917
+cli.tsx takes --session and --json out of the arguments, so every command accepts them.
+
+4
+00:00:15.917 --> 00:00:21.750
+They travel on as environment variables. Pastel picks the command from what is left.
+
+5
+00:00:21.750 --> 00:00:27.833
+useAction starts a blank in-memory EVM, then loads the session's saved accounts into it.
+
+6
+00:00:27.833 --> 00:00:32.750
+Storage words are saved without leading zeros. Here, 41 is just 0x29.
+
+7
+00:00:32.750 --> 00:00:37.667
+The loader wants raw bytes, so each word is padded to 32 bytes first.
+
+8
+00:00:37.667 --> 00:00:43.625
+The saved height is a number. To get back to it, the CLI mines that many empty blocks.
+
+9
+00:00:43.625 --> 00:00:49.583
+That adds up on every command. This one takes 1.6 seconds at height 0, and 4.8 at 400.
+
+10
+00:00:49.583 --> 00:00:54.792
+Only now does the command's own code run. It sets one slot on one account.
+
+11
+00:00:54.792 --> 00:01:00.625
+Afterwards, useAction dumps the state, and writeSession puts it in a temporary file.
+
+12
+00:01:00.625 --> 00:01:06.333
+A rename then swaps it in, so a crash while writing leaves the old session intact.
+
+13
+00:01:06.333 --> 00:01:11.167
+The session file keeps accounts, code, storage and the block height.
+
+14
+00:01:11.167 --> 00:01:15.250
+It does not keep unmined transactions, receipts or logs.
+
+15
+00:01:15.250 --> 00:01:19.917
+The result is printed as one JSON envelope, and the process ends.
+
+16
+00:01:19.917 --> 00:01:23.708
+The next command loads the same file, and reads 41.

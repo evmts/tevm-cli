@@ -1,0 +1,61 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:06.083
+The tevm-cli source says 1.0.0. On npm, the newest version is still a release candidate.
+
+2
+00:00:06.083 --> 00:00:09.625
+This is where the project stood on 25 Dec 2026.
+
+3
+00:00:09.625 --> 00:00:16.083
+The tool runs a full Ethereum virtual machine inside a single command, with no node to manage.
+
+4
+00:00:16.083 --> 00:00:22.500
+Its docs aim it at shell users, CI jobs and agents. How many people use it is not known here.
+
+5
+00:00:22.500 --> 00:00:28.417
+npm lists 51 published versions since January 2024, with a peak of 15 in one quarter.
+
+6
+00:00:28.417 --> 00:00:33.708
+Since July 2025 there have been two. This chart counts releases, not users.
+
+7
+00:00:33.708 --> 00:00:39.667
+A plain npm install gives you version 0.0.0 from 2024. Its command is create-tevm-app.
+
+8
+00:00:39.667 --> 00:00:43.458
+The release candidate installs a command named cli.
+
+9
+00:00:43.458 --> 00:00:48.917
+No published version installs one named tevm. For that, you build from source.
+
+10
+00:00:48.917 --> 00:00:55.875
+Compare Hardhat and Foundry, two established Ethereum toolkits. Hardhat's last release was this month.
+
+11
+00:00:55.875 --> 00:01:01.667
+Foundry's forge package last had a stable release in May. These are npm dates only.
+
+12
+00:01:01.667 --> 00:01:08.250
+tevm-cli keeps no server running. Each command starts its own EVM, and a file carries the state.
+
+13
+00:01:08.250 --> 00:01:14.542
+Stars, forks, contributors, issues and downloads could not be read here, so none are shown.
+
+14
+00:01:14.542 --> 00:01:18.500
+This video can't tell you whether adoption is growing.
+
+15
+00:01:18.500 --> 00:01:24.958
+Three things to watch: 1.0.0 on npm, a latest tag that points to it, and a command named tevm.
