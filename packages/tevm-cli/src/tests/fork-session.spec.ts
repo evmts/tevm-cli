@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 // Offline end-to-end tests for `tevm session <name> --fork <url>` and the commands that reuse the session.
 //
@@ -182,6 +182,10 @@ describe('fork sessions', { timeout: 120_000 }, () => {
 		sessions = mkdtempSync(path.join(tmpdir(), 'tevm-cli-fork-session-'))
 		upstream.head = 100n
 		upstream.methods = []
+	})
+
+	afterEach(() => {
+		rmSync(sessions, { recursive: true, force: true })
 	})
 
 	it('keeps reading the block the session was created at after the upstream advances', async () => {

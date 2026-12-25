@@ -63,6 +63,17 @@ describe('tevm binary', { timeout: 60_000 }, () => {
 		expect(stdout).toContain('--address')
 	})
 
+	it('writes a serve startup failure to JSON stdout', () => {
+		const { exitCode, stdout, stderr } = tevm(['serve', '--json', '--logging-level', 'verbose'])
+		expect(exitCode).toBe(1)
+		expect(JSON.parse(stdout)).toMatchObject({
+			ok: false,
+			command: 'serve',
+			error: { message: expect.stringContaining('verbose') },
+		})
+		expect(stderr).toBe('')
+	})
+
 	it('rejects an unknown command', () => {
 		const { exitCode, stderr } = tevm(['definitely-not-a-command'])
 		expect(exitCode).toBe(1)

@@ -161,3 +161,45 @@ describe('tevm serve JSON-RPC protocol', { timeout: 30_000 }, () => {
 		expect(await balanceOf(address)).toBe('0x1')
 	})
 })
+
+describe('tevm serve output streams', { timeout: 60_000 }, () => {
+	it.each(['flag', 'environment'])('keeps debug logs off JSON stdout via %s', async (mode) => {
+		const port = await freePort()
+		const args = [cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--logging-level', 'debug']
+		if (mode === 'flag') args.push('--json')
+		const server = spawn(process.execPath, args, {
+			env: { ...process.env, TEVM_JSON: String(mode === 'environment'), TEVM_SESSION: '' },
+			stdio: ['ignore', 'pipe', 'pipe'],
+		})
+		let stdout = ''
+		let stderr = ''
+		server.stdout.setEncoding('utf8').on('data', (chunk) => {
+			stdout += chunk
+		})
+		server.stderr.setEncoding('utf8').on('data', (chunk) => {
+			stderr += chunk
+		})
+		const closed = new Promise((resolve) => server.once('close', resolve))
+		const endpoint = `http://127.0.0.1:${port}`
+		try {
+			await expect.poll(() => stdout, { timeout: 30_000 }).toMatch(/"ok":\s*true/)
+			const response = await fetch(endpoint, {
+				method: 'POST',
+				body: JSON.stringify(request(1, 'eth_chainId')),
+				signal: AbortSignal.timeout(10_000),
+			})
+			expect(await response.json()).toMatchObject({ result: chainId })
+		} finally {
+			server.kill('SIGTERM')
+			const timeout = setTimeout(() => server.kill('SIGKILL'), 5_000)
+			await closed
+			clearTimeout(timeout)
+		}
+		expect(JSON.parse(stdout)).toMatchObject({ ok: true, command: 'serve', result: { rpcUrl: endpoint } })
+		const logs = stderr
+			.trim()
+			.split('\n')
+			.map((line) => JSON.parse(line))
+		expect(logs).toContainEqual(expect.objectContaining({ name: 'TevmClient', level: 20 }))
+	})
+})

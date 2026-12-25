@@ -5,6 +5,7 @@ type Props = {
 	value: string
 	exitCode?: number
 	exitOnWrite?: boolean
+	write?: (text: string) => void
 }
 
 /**
@@ -15,7 +16,7 @@ type Props = {
  * <RawOutput value='{"ok":true}' />
  * ```
  */
-export default function RawOutput({ value, exitCode, exitOnWrite = true }: Props) {
+export default function RawOutput({ value, exitCode, exitOnWrite = true, write }: Props) {
 	const { exit } = useApp()
 	const written = useRef(false)
 
@@ -27,11 +28,12 @@ export default function RawOutput({ value, exitCode, exitOnWrite = true }: Props
 		if (exitCode !== undefined) {
 			process.exitCode = exitCode
 		}
-		process.stdout.write(`${value}\n`)
+		if (write) write(`${value}\n`)
+		else process.stdout.write(`${value}\n`)
 		if (exitOnWrite) {
 			exit()
 		}
-	}, [exit, exitCode, exitOnWrite, value])
+	}, [exit, exitCode, exitOnWrite, value, write])
 
 	return null
 }

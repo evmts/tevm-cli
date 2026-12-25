@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, Text, useInput } from 'ink'
 import Spinner from 'ink-spinner'
 import { option } from 'pastel'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import zod from 'zod'
 // Import refactored components
 import ActionTab from '../components/ActionTab.js'
@@ -142,6 +142,18 @@ export default function Serve({ options }: Props) {
 		gcTime: 0,
 	})
 
+	// The memory client and its subcomponents create their own stdout loggers. Keep the
+	// original writer for the response and redirect diagnostics before the query starts.
+	const [writeResponse] = useState(() => process.stdout.write.bind(process.stdout))
+	useLayoutEffect(() => {
+		if (!json || isError) return
+		const original = process.stdout.write
+		process.stdout.write = process.stderr.write.bind(process.stderr)
+		return () => {
+			process.stdout.write = original
+		}
+	}, [json, isError])
+
 	// Handle keyboard navigation and interaction
 	useInput(
 		(_, key) => {
@@ -186,7 +198,7 @@ export default function Serve({ options }: Props) {
 	// Display error state if server failed to start
 	if (isError) {
 		if (json) {
-			return <RawOutput value={formatJsonFailure('serve', error)} exitCode={1} />
+			return <RawOutput write={writeResponse} value={formatJsonFailure('serve', error)} exitCode={1} />
 		}
 		return (
 			<Box flexDirection="column">
@@ -198,6 +210,7 @@ export default function Serve({ options }: Props) {
 	if (json) {
 		return (
 			<RawOutput
+				write={writeResponse}
 				value={formatJsonSuccess('serve', {
 					rpcUrl,
 					chainId: options.chainId,

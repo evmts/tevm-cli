@@ -38,6 +38,14 @@ tevm serve \
 | `--logging-level <string>` | `info` | Node logging level. |
 | `--verbose` | `false` | Log every JSON-RPC request and response. |
 
+With `--json` or `TEVM_JSON=true`, stdout contains one JSON response with the server URL
+or a startup error. The server writes logs to stderr, including messages enabled by
+`--logging-level debug`. You can capture each stream separately.
+
+```bash
+tevm serve --json --logging-level debug >server.json 2>server.log
+```
+
 Running without `--json` gives you an interactive terminal UI with tabs for `Call`,
 `GetAccount`, `SetAccount`, and a live request log — useful while debugging a frontend
 against the node.
