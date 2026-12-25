@@ -37,6 +37,7 @@ tevm serve \
 | `--fork-block-number <string>` | `latest` | Fork block: a decimal number or a block tag. |
 | `--logging-level <string>` | `info` | Node logging level. |
 | `--verbose` | `false` | Log every JSON-RPC request and response. |
+| `--allow-origin <origin>` | — | Browser origin allowed to call the server, or `*` for any. See [Call it from a frontend](#call-it-from-a-frontend). |
 
 Running without `--json` gives you an interactive terminal UI with tabs for `Call`,
 `GetAccount`, `SetAccount`, and a live request log — useful while debugging a frontend
@@ -46,6 +47,26 @@ against the node.
 `--host 0.0.0.0` exposes an unauthenticated node with `tevm_setAccount` and friends
 enabled to your whole network. Keep it on `localhost` unless you know exactly who can
 reach the port.
+:::
+
+## Call it from a frontend
+
+A browser blocks a page from calling a server on another origin, and another port on
+`localhost` counts as another origin. Name the origin your frontend runs on to allow it:
+
+```bash
+tevm serve --port 8545 --allow-origin http://localhost:3000
+```
+
+Use the scheme, host and port exactly as they appear in the address bar:
+`http://localhost:3000` and `http://127.0.0.1:3000` are different origins. The flag takes
+one origin, or `*` for any. Scripts, test runners and other tools outside a browser do not
+need it.
+
+:::warning
+With `--allow-origin '*'`, any website open in your browser can read and change the node
+while it runs. Name your frontend's origin instead when you fork through a private RPC URL
+or keep state you care about.
 :::
 
 ## Talk to it with viem

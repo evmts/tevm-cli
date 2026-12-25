@@ -112,6 +112,16 @@ describe('tevm binary', { timeout: 60_000 }, () => {
 		expect(JSON.parse(stdout).error.message).toContain('Session names may contain only')
 	})
 
+	it('reports an invalid `serve --allow-origin` as a JSON failure instead of starting', () => {
+		const { exitCode, stdout } = tevm(['serve', '--port', '0', '--allow-origin', 'localhost:3000', '--json'])
+		expect(exitCode).toBe(1)
+		expect(JSON.parse(stdout)).toEqual({
+			ok: false,
+			command: 'serve',
+			error: { message: expect.stringContaining('Invalid --allow-origin "localhost:3000"') },
+		})
+	})
+
 	it('reports an unreachable RPC as a JSON failure', () => {
 		const { exitCode, stdout } = tevm(['get-chain-id', '--rpc', 'http://127.0.0.1:1', '--json'])
 		expect(exitCode).toBe(1)
