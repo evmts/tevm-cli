@@ -6,6 +6,7 @@ import { option } from 'pastel'
 import { useEffect, useState } from 'react'
 import zod from 'zod'
 import RawOutput from '../components/RawOutput.js'
+import { checkArtifactNames } from '../utils/artifact-names.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
 
 // Add command description for help output
@@ -55,13 +56,17 @@ export default function Compile({ options }: Props) {
 	const [state, setState] = useState<CompileState>({ status: 'compiling', artifacts: [], errors: [] })
 
 	useEffect(() => {
+		const fail = (errors: string[]) => {
+			if (!options.watch) process.exitCode = 1
+			setState({ status: 'error', artifacts: [], errors })
+		}
 		const compileContracts = async (): Promise<void> => {
 			try {
 				const cwd = process.cwd()
 				const files = glob.sync('src/**/*.sol', { cwd, nodir: true })
 
 				if (files.length === 0) {
-					setState({ status: 'error', artifacts: [], errors: ['No Solidity files found under src/**/*.sol'] })
+					fail(['No Solidity files found under src/**/*.sol'])
 					return
 				}
 
@@ -98,10 +103,11 @@ export default function Compile({ options }: Props) {
 					)
 
 				if (errors.length > 0) {
-					setState({ status: 'error', artifacts: [], errors })
+					fail(errors)
 					return
 				}
 
+				checkArtifactNames(output.contracts ?? {})
 				const artifactsDir = path.join(cwd, 'artifacts')
 				const artifacts: string[] = []
 				mkdirSync(artifactsDir, { recursive: true })
@@ -136,11 +142,7 @@ export default function Compile({ options }: Props) {
 
 				setState({ status: 'done', artifacts, errors: [] })
 			} catch (error) {
-				setState({
-					status: 'error',
-					artifacts: [],
-					errors: [error instanceof Error ? error.message : String(error)],
-				})
+				fail([error instanceof Error ? error.message : String(error)])
 			}
 		}
 
