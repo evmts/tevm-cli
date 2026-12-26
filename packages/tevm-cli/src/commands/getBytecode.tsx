@@ -1,4 +1,5 @@
 import { option } from 'pastel'
+import { createPublicClient, http } from 'viem'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
@@ -94,10 +95,11 @@ const defaultValues: Record<string, any> = {
 }
 
 // Helper function to safely parse block number
-const parseBlockNumber = (blockNumber?: string): bigint | undefined => {
-	if (!blockNumber) return undefined
+const parseBlockNumber = (blockNumber: string): bigint => {
 	try {
-		return BigInt(blockNumber)
+		const height = BigInt(blockNumber)
+		if (!blockNumber.trim() || height < 0n) throw new Error()
+		return height
 	} catch (_e) {
 		throw new Error(`Invalid block number "${blockNumber}"`)
 	}
@@ -113,12 +115,14 @@ export default function GetBytecode({ options }: Props) {
 
 		// Create params
 		createParams: (enhancedOptions: Record<string, any>) => {
-			const params: Record<string, any> = {
+			const params: { address: `0x${string}`; blockNumber?: bigint; blockTag?: string } = {
 				address: enhancedOptions['address'] || defaultValues['address'],
 			}
 
 			// Add block identifier - only one should be used
-			if (enhancedOptions['blockNumber']) {
+			if (options.blockTag !== undefined && options.blockNumber !== undefined)
+				throw new Error('Use either --block-number or --block-tag')
+			if (options.blockTag === undefined && enhancedOptions['blockNumber'] !== undefined) {
 				params['blockNumber'] = parseBlockNumber(enhancedOptions['blockNumber'])
 			} else if (enhancedOptions['blockTag']) {
 				params['blockTag'] = enhancedOptions['blockTag']
@@ -128,8 +132,22 @@ export default function GetBytecode({ options }: Props) {
 		},
 
 		// Execute the action
-		executeAction: async (client: any, params: any): Promise<any> => {
+		executeAction: async (client, params, _resolved, fork): Promise<any> => {
 			if (typeof client.tevmGetAccount === 'function') {
+				const { blockNumber, blockTag, address } = params
+				if (blockTag !== undefined && blockTag !== 'latest') {
+					throw new Error(`Block tag "${blockTag}" is not supported in a session. Use latest or a block number.`)
+				}
+				if (blockNumber !== undefined) {
+					const head = await client.getBlockNumber({ cacheTime: 0 })
+					if (blockNumber > head) throw new Error(`Block ${blockNumber} is ahead of the session height ${head}`)
+					if (blockNumber < head) {
+						if (!fork || blockNumber > fork.block) throw new Error('Sessions do not retain local block history')
+						// Read upstream history without rebinding the fork or applying the current overlay.
+						const upstream = createPublicClient({ transport: http(fork.url) })
+						return (await upstream.getBytecode({ address, blockNumber })) ?? '0x'
+					}
+				}
 				const account = await client.tevmGetAccount({
 					address: params.address,
 					returnStorage: false,

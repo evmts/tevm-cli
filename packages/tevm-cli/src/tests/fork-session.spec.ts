@@ -18,6 +18,8 @@ const cliPath = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 const reader = '0x00000000000000000000000000000000000000aa'
 const holder = '0x00000000000000000000000000000000000000bb'
 // PUSH0 CALLDATALOAD SLOAD PUSH0 MSTORE PUSH1 0x20 PUSH0 RETURN: returns the storage slot named by the calldata.
+const versioned = '0x00000000000000000000000000000000000000cc'
+const codeAt = (block: bigint) => `0x61${block.toString(16).padStart(4, '0')}00`
 const readerCode = '0x5f35545f5260205ff3'
 
 const quantity = (value: bigint) => `0x${value.toString(16)}`
@@ -74,6 +76,7 @@ function answer(method: string, params: any[]): unknown {
 		case 'eth_getTransactionCount':
 			return '0x5'
 		case 'eth_getCode':
+			if (params[0].toLowerCase() === versioned) return codeAt(resolveBlock(params[1]))
 			return params[0].toLowerCase() === reader ? readerCode : '0x'
 		case 'eth_getStorageAt':
 			return word(slotAt(BigInt(params[1]), resolveBlock(params[2])))
@@ -83,7 +86,7 @@ function answer(method: string, params: any[]): unknown {
 				address: params[0],
 				balance: quantity(balanceAt(block)),
 				nonce: '0x5',
-				codeHash: params[0].toLowerCase() === reader ? word(1n) : emptyCodeHash,
+				codeHash: [reader, versioned].includes(params[0].toLowerCase()) ? word(1n) : emptyCodeHash,
 				storageHash: emptyTrieRoot,
 				accountProof: [],
 				storageProof: params[1].map((key: string) => ({
@@ -280,5 +283,36 @@ describe('fork sessions', { timeout: 120_000 }, () => {
 		upstream.head = 250n
 		expect(await ok('get-block-number', '--session', 'unpinned')).toBe('100')
 		expect(await sload('unpinned', 0n)).toBe(slotAt(0n, 100n))
+	})
+
+	it('reads historical bytecode at the requested block without moving a session fork', async () => {
+		await ok('session', 'pin', '--fork', upstream.url)
+		upstream.head = 210n
+		const read = ['get-bytecode', '--address', versioned, '--session', 'pin']
+		expect(await ok(...read, '--block-number', '99')).toBe(codeAt(99n))
+		expect(await ok(...read, '--block-number', '0x0')).toBe(codeAt(0n))
+		expect(await ok(...read)).toBe(codeAt(100n))
+		expect(await ok('get-block-number', '--session', 'pin')).toBe('100')
+	})
+	it('keeps current bytecode overrides and rejects unsaved local history', async () => {
+		await ok('session', 'overlay', '--fork', upstream.url)
+		const read = ['get-bytecode', '--address', versioned, '--session', 'overlay']
+		await ok('set-code', '--address', versioned, '--bytecode', '0x600100', '--session', 'overlay')
+		await ok('mine', '--block-count', '2', '--session', 'overlay')
+		expect(await ok(...read, '--block-tag', 'latest')).toBe('0x600100')
+		expect(await ok(...read, '--block-number', '102')).toBe('0x600100')
+		expect(await ok(...read, '--block-number', '99')).toBe(codeAt(99n))
+		expect(await fails(...read, '--block-number', '101')).toContain('history')
+		expect(await fails(...read, '--block-number', '103')).toContain('ahead')
+		expect(await ok(...read)).toBe('0x600100')
+	})
+	it('rejects unsupported bytecode selectors without mutating a local session', async () => {
+		await ok('session', 'chain', '--local')
+		const read = ['get-bytecode', '--address', versioned, '--session', 'chain']
+		const before = readFileSync(sessionFile('chain'), 'utf8')
+		expect(await fails(...read, '--block-number', '-1')).toContain('Invalid block number')
+		expect(await fails(...read, '--block-tag', 'safe')).toContain('not supported')
+		expect(await fails(...read, '--block-tag', 'latest', '--block-number', '1')).toContain('either')
+		expect(readFileSync(sessionFile('chain'), 'utf8')).toBe(before)
 	})
 })

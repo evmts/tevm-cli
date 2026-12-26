@@ -22,7 +22,7 @@ The checker inventories production modules that directly use filesystem, process
 | `packages/tevm-cli/src/commands/setStorageAt.tsx` | `5dc7b81197acace8d9e5ccbfbf5a70daa33f32fae6d8de45dc091141ccf5d2f1` | [ARG] Passes the requested account, slot and value to the selected client. |
 | `packages/tevm-cli/src/commands/sol.tsx` | `fcc46e3b7dd27fc4d0a46ee5310a5bccbc942645eafe18814423a9b3b8de6b59` | [ARG] Reads Solidity source from the resolved source path and mines the deployment block. |
 | `packages/tevm-cli/src/commands/tsc.tsx` | `0238e4f0e5e3e6ecc066cbc773d127564a074b41f2f919616b385b8d26cdd1c3` | [ARG] The compiler subprocess receives process.execPath and an argument array. |
-| `packages/tevm-cli/src/hooks/useAction.tsx` | `725d3e1b3418abd180eb78038ac34395aca97939ddae9d25f2c8a40d71af40a6` | [ARG] Restores the selected session into the memory client after expanding compact storage words. |
+| `packages/tevm-cli/src/hooks/useAction.tsx` | `c38a18c38f04528902ec93557d0e1dfdcf46dc0e86fea6729657a78f6b64f0ac` | [ARG] Restores the selected session into the memory client after expanding compact storage words. |
 | `packages/tevm-cli/src/utils/editor.js` | `5b590aa10fb44216290f39ad0e36b58ea0c5f9d97cf4797b8ab3756f21ad46f1` | [ARG] Editor and Bun subprocesses receive separate argv elements. |
 | `packages/tevm-cli/src/utils/global-options.ts` | `bbfb6a21d2edb785c7bb52f8fa32e2e2d8b0b93446aa35daf9bba63bceefb5c3` | [FV] JsonMode models JSON option precedence. The differential suite checks production output. |
 | `packages/tevm-cli/src/utils/output.ts` | `ed47b3f7792dcbd44a618fe35c50abf849483495d6f10e2a7f3dc39c0cebfc7b` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
