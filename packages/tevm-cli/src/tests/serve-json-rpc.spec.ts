@@ -203,3 +203,61 @@ describe('tevm serve output streams', { timeout: 60_000 }, () => {
 		expect(logs).toContainEqual(expect.objectContaining({ name: 'TevmClient', level: 20 }))
 	})
 })
+
+describe('serve startup', { timeout: 60_000 }, () => {
+	const args = (port: number) => [cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--json']
+	const env = { ...process.env, TEVM_JSON: 'false', TEVM_SESSION: '' }
+	it('reports an address that accepts calls when the OS chooses the port', async () => {
+		const server = spawn(process.execPath, args(0), { env, stdio: ['ignore', 'pipe', 'pipe'] })
+		let stdout = ''
+		server.stdout.on('data', (chunk) => {
+			stdout += chunk
+		})
+		const closed = new Promise((resolve) => server.once('close', resolve))
+		try {
+			await expect.poll(() => stdout, { timeout: 30_000 }).toMatch(/"rpcUrl":\s*"http:[^"]+"/)
+			const endpoint = new URL(JSON.parse(stdout).result.rpcUrl)
+			expect(endpoint.hostname).toBe('127.0.0.1')
+			expect(Number(endpoint.port)).toBeGreaterThan(0)
+			const response = await fetch(endpoint, {
+				method: 'POST',
+				body: JSON.stringify(request(1, 'eth_chainId')),
+				signal: AbortSignal.timeout(10000),
+			})
+			expect(await response.json()).toMatchObject({ id: 1, result: chainId })
+		} finally {
+			server.kill('SIGKILL')
+			await closed
+		}
+	})
+	it('reports an occupied port as one JSON failure and exits', async () => {
+		const listener = createServer()
+		await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve))
+		try {
+			const { port } = listener.address() as { port: number }
+			const server = spawn(process.execPath, args(port), {
+				env,
+				stdio: ['ignore', 'pipe', 'pipe'],
+				timeout: 30000,
+				killSignal: 'SIGKILL',
+			})
+			let stdout = ''
+			let stderr = ''
+			server.stdout.on('data', (chunk) => {
+				stdout += chunk
+			})
+			server.stderr.on('data', (chunk) => {
+				stderr += chunk
+			})
+			expect(await new Promise((resolve) => server.once('close', resolve))).toBe(1)
+			expect(stderr).not.toContain("Unhandled 'error' event")
+			expect(JSON.parse(stdout)).toMatchObject({
+				ok: false,
+				command: 'serve',
+				error: { message: expect.stringContaining('EADDRINUSE') },
+			})
+		} finally {
+			listener.close()
+		}
+	})
+})

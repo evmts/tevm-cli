@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Box, Text, useInput } from 'ink'
+import { Box, Text, useApp, useInput } from 'ink'
 import Spinner from 'ink-spinner'
 import { option } from 'pastel'
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import zod from 'zod'
 // Import refactored components
 import ActionTab from '../components/ActionTab.js'
@@ -93,9 +93,6 @@ export default function Serve({ options }: Props) {
 	const [isInteractive, setIsInteractive] = useState(false)
 	const json = process.env['TEVM_JSON'] === 'true'
 
-	// Generate the RPC URL for the local server
-	const rpcUrl = `http://${options.host}:${options.port}`
-
 	// Define tabs with action components
 	const tabs = [
 		{ name: 'Home', component: null }, // Home tab - use server info display
@@ -121,7 +118,7 @@ export default function Serve({ options }: Props) {
 	]
 
 	// Use React Query to start and manage the server
-	const { isLoading, isError, error } = useQuery({
+	const { data, isLoading, isError, error } = useQuery({
 		queryKey: ['server', options],
 		queryFn: async () => {
 			return initializeServer({
@@ -141,6 +138,17 @@ export default function Serve({ options }: Props) {
 		staleTime: Infinity,
 		gcTime: 0,
 	})
+
+	const address = data?.server.address()
+	const port = address && typeof address !== 'string' ? address.port : options.port
+	const host = options.host.includes(':') ? `[${options.host}]` : options.host
+	const rpcUrl = `http://${host}:${port}`
+	const { exit } = useApp()
+	useEffect(() => {
+		if (!isError || json) return
+		process.exitCode = 1
+		exit()
+	}, [isError, json, exit])
 
 	// The memory client and its subcomponents create their own stdout loggers. Keep the
 	// original writer for the response and redirect diagnostics before the query starts.
@@ -228,7 +236,7 @@ export default function Serve({ options }: Props) {
 			return (
 				<HomeTab
 					host={options.host}
-					port={options.port}
+					port={port}
 					chainId={options.chainId}
 					fork={options.fork}
 					verbose={options.verbose}

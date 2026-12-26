@@ -26,7 +26,7 @@ The checker inventories production modules that directly use filesystem, process
 | `packages/tevm-cli/src/utils/editor.js` | `5b590aa10fb44216290f39ad0e36b58ea0c5f9d97cf4797b8ab3756f21ad46f1` | [ARG] Editor and Bun subprocesses receive separate argv elements. |
 | `packages/tevm-cli/src/utils/global-options.ts` | `bbfb6a21d2edb785c7bb52f8fa32e2e2d8b0b93446aa35daf9bba63bceefb5c3` | [FV] JsonMode models JSON option precedence. The differential suite checks production output. |
 | `packages/tevm-cli/src/utils/output.ts` | `ed47b3f7792dcbd44a618fe35c50abf849483495d6f10e2a7f3dc39c0cebfc7b` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
-| `packages/tevm-cli/src/utils/server.ts` | `398d36ac50dc8bd4ac4db99e2cfdcad1f39678aa575ea85414c691079c158073` | [ARG] The HTTP handler bounds request body size before JSON parsing. |
+| `packages/tevm-cli/src/utils/server.ts` | `243a794b8d974d0fa03f85cc1f9c53f97eb0b3810bb81a21e508ba2395ad2adb` | [ARG] The HTTP handler bounds request body size before JSON parsing. |
 | `packages/tevm-cli/src/utils/session.ts` | `b8acf39b5a4b08a0cc1509d5669e6ce5cb2944513969d0cc4e2eb8b812369141` | [TEST] session.spec.ts exercises name validation, persistence and state normalization. |
 | `packages/tevm-cli/src/utils/templates.js` | `f9beb08e345095a4c2004ead6c92ae4f1b1958fe47b4331c2cb69e33a6962adc` | [TEST] templates.spec.ts checks quoted RPC endpoints and script parameters. |
 | `packages/tevm-run/src/configPath.js` | `752923358df4c3c17ba6e7d349983df5d53ef9105a93bc996b0cace04eeaadec` | [TEST] configPath.spec.ts checks config caching and absolute preload resolution. |

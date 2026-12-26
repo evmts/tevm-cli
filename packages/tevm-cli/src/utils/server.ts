@@ -231,19 +231,23 @@ export async function initializeServer({
 	// Create and start the server
 	const server = createJsonRpcServer(client)
 
-	// Handle graceful shutdown
+	await new Promise<void>((resolve, reject) => {
+		server.once('error', reject)
+		server.listen(port, host, () => {
+			server.off('error', reject)
+			resolve()
+		})
+	})
+
 	const handleShutdown = () => {
 		server.close()
 		process.exit(0)
 	}
-
 	process.on('SIGINT', handleShutdown)
 	process.on('SIGTERM', handleShutdown)
-
-	await new Promise<void>((resolve) => {
-		server.listen(port, host, () => {
-			resolve()
-		})
+	server.once('close', () => {
+		process.off('SIGINT', handleShutdown)
+		process.off('SIGTERM', handleShutdown)
 	})
 
 	// Return the client and server for use by action components
