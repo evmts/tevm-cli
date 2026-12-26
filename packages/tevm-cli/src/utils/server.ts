@@ -28,16 +28,10 @@ import { http } from '@tevm/jsonrpc'
 import { createMemoryClient, type MemoryClient } from '@tevm/memory-client'
 import type { BlockTag } from '@tevm/utils'
 import { createLoggingRequestProxy } from '../stores/logStore.js'
+import { isJsonRpcRequest, type JsonRpcRequest } from './json-rpc-request.js'
 
 const blockTags = new Set<BlockTag>(['earliest', 'finalized', 'latest', 'pending', 'safe'])
 const maxRequestBodySize = 1024 * 1024
-
-type JsonRpcRequest = {
-	jsonrpc?: '2.0'
-	id?: string | number | null
-	method: string
-	params?: unknown
-}
 
 const writeJson = (response: ServerResponse, status: number, value: unknown) => {
 	response.writeHead(status, { 'Content-Type': 'application/json' })
@@ -59,11 +53,12 @@ const readRequestBody = (request: IncomingMessage) =>
 		request.on('error', reject)
 	})
 
-const isJsonRpcRequest = (value: unknown): value is JsonRpcRequest =>
-	typeof value === 'object' &&
-	value !== null &&
-	'method' in value &&
-	typeof (value as { method?: unknown }).method === 'string'
+const invalidRequest = () => ({
+	jsonrpc: '2.0' as const,
+	id: null,
+	method: 'unknown',
+	error: { code: -32600, message: 'Invalid Request' },
+})
 
 const handleJsonRpcRequest = async (client: MemoryClient, request: JsonRpcRequest) => {
 	try {
@@ -75,7 +70,7 @@ const handleJsonRpcRequest = async (client: MemoryClient, request: JsonRpcReques
 			jsonrpc: '2.0' as const,
 			...(request.id === undefined ? {} : { id: request.id }),
 			method: request.method,
-			result,
+			result: result ?? null,
 		}
 	} catch (error) {
 		const code =
@@ -105,17 +100,18 @@ const createJsonRpcServer = (client: MemoryClient) =>
 		try {
 			const parsed = JSON.parse(await readRequestBody(request)) as unknown
 			if (Array.isArray(parsed)) {
-				if (parsed.length === 0 || !parsed.every(isJsonRpcRequest)) {
-					writeJson(response, 400, {
-						jsonrpc: '2.0',
-						id: null,
-						method: 'unknown',
-						error: { code: -32600, message: 'Invalid Request' },
-					})
+				if (parsed.length === 0) {
+					writeJson(response, 400, invalidRequest())
 					return
 				}
-				const results = await Promise.all(parsed.map((item) => handleJsonRpcRequest(client, item)))
-				const responses = results.filter((_, index) => parsed[index]?.id !== undefined)
+				const results = await Promise.all(
+					parsed.map(async (item: unknown) => {
+						if (!isJsonRpcRequest(item)) return invalidRequest()
+						const result = await handleJsonRpcRequest(client, item)
+						return item.id === undefined ? undefined : result
+					}),
+				)
+				const responses = results.filter((item) => item !== undefined)
 				if (responses.length === 0) {
 					response.writeHead(204)
 					response.end()
@@ -125,15 +121,9 @@ const createJsonRpcServer = (client: MemoryClient) =>
 				return
 			}
 			if (!isJsonRpcRequest(parsed)) {
-				writeJson(response, 400, {
-					jsonrpc: '2.0',
-					id: null,
-					method: 'unknown',
-					error: { code: -32600, message: 'Invalid Request' },
-				})
+				writeJson(response, 400, invalidRequest())
 				return
 			}
-
 			const result = await handleJsonRpcRequest(client, parsed)
 			if (parsed.id === undefined) {
 				response.writeHead(204)

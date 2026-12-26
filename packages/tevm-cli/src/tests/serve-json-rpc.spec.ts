@@ -82,6 +82,104 @@ describe('tevm serve JSON-RPC protocol', { timeout: 30_000 }, () => {
 		await exited
 	})
 
+	const invalid = { jsonrpc: '2.0', id: null, error: { code: -32600 } }
+
+	it('reports an invalid batch entry in place without failing its siblings', async () => {
+		const { status, json } = await post([
+			request('a', 'eth_chainId'),
+			{ jsonrpc: '2.0', id: 5 },
+			request('b', 'eth_chainId'),
+		])
+		expect(status).toBe(200)
+		expect(json).toHaveLength(3)
+		expect(json[0]).toMatchObject({ id: 'a', result: chainId })
+		expect(json[1]).toMatchObject(invalid)
+		expect(json[2]).toMatchObject({ id: 'b', result: chainId })
+	})
+
+	it('returns one error per entry when every batch entry is invalid', async () => {
+		const { status, json } = await post([1, null, 'x', []])
+		expect(status).toBe(200)
+		expect(json).toHaveLength(4)
+		for (const item of json) expect(item).toMatchObject(invalid)
+	})
+
+	it('returns an array for a batch of one', async () => {
+		const valid = (await post([request(1, 'eth_chainId')])).json
+		expect(valid).toHaveLength(1)
+		expect(valid[0]).toMatchObject({ id: 1, result: chainId })
+
+		const rejected = (await post([1])).json
+		expect(rejected).toHaveLength(1)
+		expect(rejected[0]).toMatchObject(invalid)
+	})
+
+	it('executes a state change batched with an invalid entry', async () => {
+		const address = '0x00000000000000000000000000000000000000b1'
+		const { json } = await post([{}, request(1, 'anvil_setBalance', [address, '0x2a'])])
+		expect(json).toHaveLength(2)
+		expect(json[0]).toMatchObject(invalid)
+		expect(json[1]).toMatchObject({ id: 1 })
+		expect(json[1]).toHaveProperty('result')
+		expect(await balanceOf(address)).toBe('0x2a')
+	})
+
+	it('answers only the invalid entry when it is batched with a notification', async () => {
+		const address = '0x00000000000000000000000000000000000000b2'
+		const { status, json } = await post([notification('anvil_setBalance', [address, '0x2b']), 42])
+		expect(status).toBe(200)
+		expect(json).toHaveLength(1)
+		expect(json[0]).toMatchObject(invalid)
+		expect(await balanceOf(address)).toBe('0x2b')
+	})
+
+	it('treats an explicit null id as a request', async () => {
+		const call = { jsonrpc: '2.0', id: null, method: 'eth_chainId' }
+		const single = await post(call)
+		expect(single.status).toBe(200)
+		expect(single.json).toMatchObject({ id: null, result: chainId })
+
+		const batch = await post([call])
+		expect(batch.json).toHaveLength(1)
+		expect(batch.json[0]).toMatchObject({ id: null, result: chainId })
+	})
+
+	it('rejects non-scalar and boolean ids without executing the call', async () => {
+		const address = '0x00000000000000000000000000000000000000b3'
+		for (const id of [{}, [], true]) {
+			const { status, json } = await post({ ...notification('anvil_setBalance', [address, '0x1']), id })
+			expect(status).toBe(400)
+			expect(json).toMatchObject(invalid)
+		}
+		expect(await balanceOf(address)).toBe('0x0')
+	})
+
+	it('rejects primitive params even when the id is missing', async () => {
+		for (const params of ['x', 1, false]) {
+			const { status, json } = await post({ jsonrpc: '2.0', method: 'eth_chainId', params })
+			expect(status).toBe(400)
+			expect(json).toMatchObject(invalid)
+		}
+	})
+
+	it('rejects a wrong version but still accepts an omitted one', async () => {
+		const wrong = await post({ ...request(1, 'eth_chainId'), jsonrpc: '1.0' })
+		expect(wrong.status).toBe(400)
+		expect(wrong.json).toMatchObject(invalid)
+
+		const omitted = await post({ id: 1, method: 'eth_chainId' })
+		expect(omitted.status).toBe(200)
+		expect(omitted.json).toMatchObject({ id: 1, result: chainId })
+	})
+
+	it('keeps a failing batched notification silent', async () => {
+		const { status, json } = await post([notification('tevm_noSuchMethod'), request('', 'eth_chainId')])
+		expect(status).toBe(200)
+		expect(json).toHaveLength(1)
+		// An empty string is a valid id.
+		expect(json[0]).toMatchObject({ id: '', result: chainId })
+	})
+
 	it('answers a batch in order with one response per id and none for notifications', async () => {
 		const { status, json } = await post([
 			request('first', 'eth_chainId'),
