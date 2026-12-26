@@ -28,7 +28,7 @@ The checker inventories production modules that directly use filesystem, process
 | `packages/tevm-cli/src/utils/output.ts` | `ed47b3f7792dcbd44a618fe35c50abf849483495d6f10e2a7f3dc39c0cebfc7b` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
 | `packages/tevm-cli/src/utils/server.ts` | `1f7e704518ff71559804b86843ba2e76d541db08a98f8aa5f744d2b908195a4a` | [ARG] The HTTP handler bounds request body size before JSON parsing. |
 | `packages/tevm-cli/src/utils/session.ts` | `b8acf39b5a4b08a0cc1509d5669e6ce5cb2944513969d0cc4e2eb8b812369141` | [TEST] session.spec.ts exercises name validation, persistence and state normalization. |
-| `packages/tevm-cli/src/utils/templates.js` | `f9beb08e345095a4c2004ead6c92ae4f1b1958fe47b4331c2cb69e33a6962adc` | [TEST] templates.spec.ts checks quoted RPC endpoints and script parameters. |
+| `packages/tevm-cli/src/utils/templates.js` | `940d116152974a9bc4ecb62adb2a45a0fec13083f1567f3772dbb2d1ec534c4e` | [TEST] templates.spec.ts checks quoted RPC endpoints and script parameters. |
 | `packages/tevm-run/src/configPath.js` | `752923358df4c3c17ba6e7d349983df5d53ef9105a93bc996b0cace04eeaadec` | [TEST] configPath.spec.ts checks config caching and absolute preload resolution. |
 | `packages/tevm-run/src/run.js` | `e58277730615eb65925db30a780e492349160d90eb212bdb415c447abee6ff15` | [TEST] run.spec.ts checks argument forwarding and rejection with the child status. |
 | `packages/tevm-run/src/tevm-run.js` | `fc626bff219f80d09a53ad0939c28ae71a470941a025da6cc32ca1f3216d95e3` | [TEST] tevm-run.spec.ts checks process exit status for failed scripts. |

@@ -1,6 +1,7 @@
 /**
  * Utilities for generating editor templates
  */
+import { resolve } from 'node:path'
 import { isViemAction } from './clients.js'
 
 // @ts-nocheck
@@ -67,6 +68,18 @@ export function generateTemplates(actionName, options, _createParams) {
 	}
 }
 
+// CLI names do not always identify a method on the memory client.
+const memoryMethods = new Map([
+	['set-account', 'tevmSetAccount'],
+	['get-account', 'tevmGetAccount'],
+	['load-state', 'tevmLoadState'],
+	['dump-state', 'tevmDumpState'],
+	['call', 'tevmCall'],
+	['contract', 'tevmContract'],
+	['deploy', 'tevmDeploy'],
+	['mine', 'tevmMine'],
+])
+
 /**
  * Generate script template for an action
  * @param {string} actionName - The action name
@@ -87,9 +100,18 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 	})
 
 	// Format the params
-	const paramsStr = Object.entries(paramsObj)
+	let paramsStr = Object.entries(paramsObj)
 		.map(([key, value]) => {
 			if (value === undefined) return null
+			if (actionName === 'dump-state' && key === 'outputFile') return null
+			if (actionName === 'set-account') {
+				if (key === 'nonce' || key === 'balance')
+					return value ? `    ${JSON.stringify(key)}: BigInt(${JSON.stringify(String(value))})` : null
+				if (key === 'state' || key === 'stateDiff') {
+					if (!value) return null
+					return `    ${JSON.stringify(key)}: ${typeof value === 'string' ? `JSON.parse(${JSON.stringify(value)})` : JSON.stringify(value)}`
+				}
+			}
 
 			// Handle different value types
 			if (typeof value === 'bigint') {
@@ -115,6 +137,16 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 		})
 		.filter(Boolean)
 		.join(',\n')
+
+	let extraImport = ''
+	if (actionName === 'load-state') {
+		if (options['stateJson']) {
+			paramsStr = `    state: JSON.parse(${JSON.stringify(options['stateJson'])})`
+		} else if (options['stateFile']) {
+			extraImport = "import { readFileSync } from 'node:fs'"
+			paramsStr = `    state: JSON.parse(readFileSync(${JSON.stringify(resolve(options['stateFile']))}, 'utf8'))`
+		} else paramsStr = '    state: {}'
+	}
 
 	// Handle ABI specially
 	let abiParam = ''
@@ -159,13 +191,14 @@ ${abiParam}${paramsStr}
 })`
 	} else {
 		// For TEVM actions
+		const method = memoryMethods.get(actionName) ?? actionName
 		functionCall =
 			needsERC20 && !abiParam
-				? `${actionName}({
+				? `${method}({
     abi: ERC20.abi,
 ${paramsStr}${onStepHandler}
 })`
-				: `${actionName}({
+				: `${method}({
 ${abiParam}${paramsStr}${onStepHandler}
 })`
 	}
@@ -191,6 +224,7 @@ client.${functionCall}
 		// For TEVM actions
 		return `import { createMemoryClient } from '@tevm/memory-client'
 import { http } from '@tevm/jsonrpc'
+${extraImport}
 ${needsERC20 ? "import { ERC20 } from '@tevm/contract'" : ''}
 
 const client = createMemoryClient({
