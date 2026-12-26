@@ -163,12 +163,13 @@ export default function Generate({ args, options }: Props) {
 				import('@tevm/bundler-cache'),
 				import('solc'),
 			])
+			const logProgress = process.env['TEVM_JSON'] === 'true' ? console.error : console.log
 			const includePatterns = options.include.split(',')
 			const errors: string[] = []
 			const generatedFiles: string[] = []
 
 			if (options.verbose) {
-				console.log('Generating types from contracts...', { dir: cwd, include: includePatterns, name })
+				logProgress('Generating types from contracts...', { dir: cwd, include: includePatterns, name })
 			}
 
 			try {
@@ -247,7 +248,7 @@ export default function Generate({ args, options }: Props) {
 							generatedFiles.push(outputPath)
 
 							if (options.verbose) {
-								console.log(`Generated: ${outputPath}`)
+								logProgress(`Generated: ${outputPath}`)
 							}
 						} catch (bundlerError) {
 							const errorMessage = bundlerError instanceof Error ? bundlerError.message : String(bundlerError)
