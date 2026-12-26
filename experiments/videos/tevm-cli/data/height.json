@@ -1,0 +1,32 @@
+{
+	"command": "get-block-number",
+	"reps": 5,
+	"node": "v26.15.1",
+	"rows": [
+		{
+			"height": 0,
+			"medianMs": 1560,
+			"samplesMs": [1536, 1540, 1593, 1613, 1560]
+		},
+		{
+			"height": 100,
+			"medianMs": 2013,
+			"samplesMs": [1904, 2013, 2073, 1994, 2035]
+		},
+		{
+			"height": 200,
+			"medianMs": 2543,
+			"samplesMs": [2485, 2587, 2796, 2514, 2543]
+		},
+		{
+			"height": 300,
+			"medianMs": 3493,
+			"samplesMs": [3493, 3476, 3591, 3416, 3538]
+		},
+		{
+			"height": 400,
+			"medianMs": 4802,
+			"samplesMs": [4694, 4802, 4835, 4848, 4766]
+		}
+	]
+}

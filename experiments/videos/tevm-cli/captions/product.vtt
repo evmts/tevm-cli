@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.333
+Goal: set a contract's stored number to 41 with one command.
+
+2
+00:00:04.333 --> 00:00:08.625
+Then prove it stuck, by reading it from a separate process.
+
+3
+00:00:08.625 --> 00:00:12.958
+Build from source first. npm does not have this version yet.
+
+4
+00:00:12.958 --> 00:00:17.667
+Point an alias at the built file, and check that it answers 1.0.0.
+
+5
+00:00:17.667 --> 00:00:22.875
+tevm create writes a starter contract. Its number lives in storage slot 0.
+
+6
+00:00:22.875 --> 00:00:28.083
+tevm compile turns the contract into an artifact with an ABI and bytecode.
+
+7
+00:00:28.083 --> 00:00:33.542
+Create a session named demo. It is a file that carries state between commands.
+
+8
+00:00:33.542 --> 00:00:38.583
+Deploy the bytecode into that session, and keep the address it returns.
+
+9
+00:00:38.583 --> 00:00:41.667
+Read the number. A fresh counter says 0.
+
+10
+00:00:41.667 --> 00:00:44.667
+Now write 41 straight into slot 0.
+
+11
+00:00:44.667 --> 00:00:48.958
+Read it again. This is a new process, and the answer is 41.
+
+12
+00:00:48.958 --> 00:00:54.917
+For more detail, trace the call. You see the function, its result and the gas it used.
+
+13
+00:00:54.917 --> 00:01:00.458
+Failures are just as clear. A missing session returns ok false and exit code 1.
+
+14
+00:01:00.458 --> 00:01:05.500
+Watch out: sending setNumber(7) as a transaction returns ok and a hash.
+
+15
+00:01:05.500 --> 00:01:10.917
+But no block is mined before the process exits, so the next read is still 41.
+
+16
+00:01:10.917 --> 00:01:17.000
+Six commands, from a contract file to a known state you can check. No node left running.
