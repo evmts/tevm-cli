@@ -1,5 +1,13 @@
 # tevm-run
 
+## 1.0.1
+
+### Patch Changes
+
+- [`195319f`](https://github.com/evmts/tevm-cli/commit/195319f679f63eff581605f0a3001656002aebd0) Thanks [@roninjin10](https://github.com/roninjin10)! - Keep script paths and forwarded arguments named tevm-run intact when a wrapper imports the runner.
+
+- [#8](https://github.com/evmts/tevm-cli/pull/8) [`329962d`](https://github.com/evmts/tevm-cli/commit/329962d4868fa94a56669ac08d8e88b5627c3302) Thanks [@roninjin10](https://github.com/roninjin10)! - Load `@tevm/bun-plugin` only when a script first loads a `.sol` file. Scripts without Solidity imports no longer pay about a second of startup for the compiler, read `tevm.config.json`, or print its log output.
+
 ## 1.0.0
 
 ### Patch Changes
