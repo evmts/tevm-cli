@@ -54,7 +54,7 @@ export interface UseActionOptions<TParams, TResult> {
 	createParams: (options: Record<string, any>) => TParams | Promise<TParams>
 
 	/** Function to execute the action using the client */
-	executeAction: (client: any, params: TParams) => Promise<TResult>
+	executeAction: (client: any, params: TParams, resolvedOptions: Readonly<Record<string, unknown>>) => Promise<TResult>
 }
 
 /**
@@ -202,7 +202,7 @@ export function useAction<TParams, TResult>({
 
 				// Create the parameters and execute the action
 				const params = await createParams(baseOptions)
-				const actionResult = await executeAction(client, params)
+				const actionResult = await executeAction(client, params, baseOptions)
 				if (sessionName) {
 					const sessionClient = client as any
 					const state = await sessionClient.tevmDumpState()
