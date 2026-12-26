@@ -27,3 +27,23 @@ for (const [index, [initial, args]] of cases.entries()) {
 	if (actual.json) assert.equal(JSON.parse(failure.text).ok, false)
 }
 console.log(`${cases.length} differential vectors passed`)
+
+const { parseArgs } = await import('../packages/tevm-run/src/parseArgs.js')
+const vectors = []
+const words = ['tevm-run', 'tevm-run.js', '/pkg/tevm-run', 'C:\\bin\\tevm-run.js', '--', '--flag', 'two words', '']
+for (const prefix of [['bun', 'wrapper.ts'], ['bun', '/bin/tevm-run'], ['tevm-run'], ['C:\\bin\\tevm-run.js']]) {
+	for (const script of [['./s.ts'], ['tevm-run'], ['--', '--'], ['--', '-file']]) {
+		for (const a of words) for (const b of words) vectors.push([...prefix, ...script, a, b])
+	}
+}
+const runner = spawnSync('verify/lean/.lake/build/bin/oracle', ['--runner'], {
+	input: vectors.map((v) => JSON.stringify(v)).join('\n'),
+	encoding: 'utf8',
+})
+assert.equal(runner.status, 0, runner.stderr)
+const positions = runner.stdout.trimEnd().split('\n')
+assert.equal(positions.length, vectors.length)
+for (const [index, argv] of vectors.entries()) {
+	assert.deepEqual(parseArgs(argv).positionals, JSON.parse(positions[index]), JSON.stringify(argv))
+}
+console.log(`${vectors.length} runner vectors passed`)

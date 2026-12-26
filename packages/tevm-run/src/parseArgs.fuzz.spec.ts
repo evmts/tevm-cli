@@ -43,3 +43,13 @@ describe('parseArgs fuzz', () => {
 		)
 	})
 })
+
+it('never reinterprets runner names anywhere in a wrapped script argument list', async () => {
+	await fc.assert(
+		fc.property(scriptPath, forwarded, entry, forwarded, (script, before, marker, after) => {
+			const data = [script, ...before, marker, ...after]
+			expect(parseArgs(['bun', 'wrapper.ts', ...data]).positionals).toEqual(data)
+		}),
+		{ numRuns: runs },
+	)
+})

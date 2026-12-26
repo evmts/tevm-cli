@@ -40,3 +40,29 @@ describe(parseArgs.name, () => {
 		expect(() => parseArgs(['bunx', 'tevm-run', '--'])).toThrow('No script path provided.')
 	})
 })
+
+describe('embedded and bare runners', () => {
+	it.each(['tevm-run', 'tevm-run.js', '/bin/tevm-run', 'C:\\tools\\tevm-run.js'])(
+		'keeps %s as script data in a wrapper',
+		(token) => {
+			const raw = ['bun', 'wrapper.ts', './s.ts', 'a', token, 'b', '--', token]
+			expect(parseArgs(raw).positionals).toEqual(raw.slice(2))
+		},
+	)
+	it('keeps a script whose basename matches the runner', () => {
+		expect(parseArgs(['bun', 'wrapper.ts', './tevm-run.js', 'arg']).positionals).toEqual(['./tevm-run.js', 'arg'])
+	})
+	it('does not skip a flag error to reach a later runner name', () => {
+		expect(() => parseArgs(['bun', 'wrapper.ts', '--unknown', 'tevm-run', 'script.ts'])).toThrow(TypeError)
+	})
+	it('removes only the separator before the script', () => {
+		expect(parseArgs(['bun', 'wrapper.ts', '--', '-file', '--', 'tevm-run']).positionals).toEqual([
+			'-file',
+			'--',
+			'tevm-run',
+		])
+	})
+	it.each(['tevm-run', '/bin/tevm-run.js', 'C:\\bin\\tevm-run'])('allows a bare %s invocation', (bin) => {
+		expect(parseArgs([bin, './demo.ts', 'tevm-run']).positionals).toEqual(['./demo.ts', 'tevm-run'])
+	})
+})

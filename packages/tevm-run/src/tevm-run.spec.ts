@@ -115,3 +115,26 @@ describe('tevm-run binary', () => {
 		processTimeout + 5_000,
 	)
 })
+
+it(
+	'runs the selected script from an embedded wrapper when an argument names the runner',
+	async () => {
+		const cwd = mkdtempSync(join(tmpdir(), 'tevm-run-embedded-'))
+		try {
+			const wrapper = join(cwd, 'wrapper.ts')
+			writeFileSync(
+				wrapper,
+				`import { run } from ${JSON.stringify(new URL('./index.js', import.meta.url).href)}\nawait run()\n`,
+			)
+			const result = Bun.spawnSync(['bun', wrapper, './example/args.ts', '--mode', 'two words', 'tevm-run'], {
+				cwd: packageDirectory,
+				timeout: processTimeout,
+			})
+			expect(result.exitCode, result.stderr.toString()).toBe(0)
+			expect(result.stdout.toString()).toContain(JSON.stringify(['--mode', 'two words', 'tevm-run']))
+		} finally {
+			rmSync(cwd, { recursive: true, force: true })
+		}
+	},
+	processTimeout + 5000,
+)

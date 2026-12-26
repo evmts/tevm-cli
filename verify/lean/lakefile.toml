@@ -4,6 +4,9 @@ defaultTargets = ["oracle"]
 [[lean_lib]]
 name = "JsonMode"
 
+[[lean_lib]]
+name = "RunnerArgs"
+
 [[lean_exe]]
 name = "oracle"
 root = "Main"
