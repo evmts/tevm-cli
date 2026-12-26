@@ -87,6 +87,7 @@ export function useAction<TParams, TResult>({
 			const envKey = key.replace(/([A-Z])/g, '_$1').toLowerCase() // Convert camelCase to snake_case for env vars
 			enhancedOptions[key] = options[key] ?? envVar(envKey) ?? defaultValues[key] ?? undefined
 		})
+		enhancedOptions['run'] = options['run'] === true || envVar('run') === 'true'
 		enhancedOptions['json'] = options['json'] === true || envVar('json') === 'true'
 		enhancedOptions['session'] = options['session'] ?? envVar('session')
 
