@@ -129,3 +129,39 @@ describe('tevm binary', { timeout: 60_000 }, () => {
 		expect(JSON.parse(stdout)).toMatchObject({ ok: false, command: 'get-chain-id' })
 	})
 })
+
+describe('machine-readable parser failures', { timeout: 60000 }, () => {
+	it.each([
+		{ args: ['--json', 'session'], command: 'session', message: 'name' },
+		{ args: ['session', 'demo', '--fork', '--json'], command: 'session', message: 'fork' },
+		{ args: ['compile', '--target', 'invalid', '--json'], command: 'compile', message: 'target' },
+		{ args: ['--session', 'demo', 'serve', '--port', 'invalid', '--json'], command: 'serve', message: 'port' },
+		{ args: ['--json', 'action', 'get-balance', '--unrecognized'], command: 'get-balance', message: 'unrecognized' },
+		{ args: ['unknown-command', '--json'], command: 'unknown-command', message: 'argument' },
+	])('returns one JSON error for $args', ({ args, command, message }) => {
+		const { stdout, stderr, exitCode } = tevm(args)
+		expect(exitCode).toBe(1)
+		expect(JSON.parse(stdout)).toMatchObject({
+			ok: false,
+			command,
+			error: { message: expect.stringContaining(message) },
+		})
+		expect(stderr).toBe('')
+	})
+	it('recognizes the environment toggle', () => {
+		const result = tevm(['session'], { TEVM_JSON: 'true' })
+		expect(result.exitCode).toBe(1)
+		expect(JSON.parse(result.stdout)).toMatchObject({ ok: false, command: 'session' })
+	})
+	it('lets an explicit opt-out preserve normal stderr', () => {
+		const result = tevm(['session', '--no-json'], { TEVM_JSON: 'true' })
+		expect(result.exitCode).toBe(1)
+		expect(result.stdout).toBe('')
+		expect(result.stderr).toContain("missing required argument 'name'")
+	})
+	it('preserves successful help output', () => {
+		const result = tevm(['session', '--help', '--json'])
+		expect(result.exitCode).toBe(0)
+		expect(result.stdout).toContain('Usage: tevm session')
+	})
+})

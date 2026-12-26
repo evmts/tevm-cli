@@ -4,7 +4,7 @@ The checker inventories production modules that directly use filesystem, process
 
 | Production module | Reviewed SHA-256 | Evidence |
 | --- | --- | --- |
-| `packages/tevm-cli/src/cli.tsx` | `c3a622daeda3caedcb6ffe2e7e157673ec922fc132c549df75117f63ce279a7f` | [ARG] Option parsing failures set exit status 1 after writing the error to its selected stream. |
+| `packages/tevm-cli/src/cli.tsx` | `a9a466518f90b604b420fe4d337d5c48f0733a1dd708bcbf0db34dd91a0fca4b` | [ARG] Option parsing failures set exit status 1 after writing the error to its selected stream. |
 | `packages/tevm-cli/src/commands/action/simulateCalls.tsx` | `3d95fe53b1eccb3d2d7ca6e5adb3acf49fccd03417f6a3bc742077f43577a9c4` | [ARG] The calls operand selects inline JSON or a caller-selected UTF-8 file. JSON.parse decodes the contents as data. |
 | `packages/tevm-cli/src/commands/compile.tsx` | `f453eb858292ab61f2ad6ced50590526b64da018b85f63a0d1310141dbc3bf5d` | [ARG] Reads Solidity sources from the selected working directory and writes compiler output into the artifacts directory. |
 | `packages/tevm-cli/src/commands/contract.tsx` | `1ba26c701e3fb05742ad9bfabe94bacaf3d14c424703114e6b1c5b2e3689017e` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
