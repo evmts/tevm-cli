@@ -6,10 +6,11 @@ the result. No session, no artifacts directory, no project config.
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
 cat > Counter.sol <<'SOLIDITY'
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
@@ -22,7 +23,7 @@ contract Counter {
     }
 }
 SOLIDITY
-tevm sol Counter.sol --function number --json
+node "$TEVM_CLI" sol Counter.sol --function number --json
 ```
 
 ```json
@@ -59,7 +60,7 @@ The command schema in [`packages/tevm-cli/src/commands/sol.tsx`](https://github.
 Large integers are accepted as JSON strings:
 
 ```bash
-tevm sol Counter.sol --contract Counter --function setNumber --args '["1000"]' --json
+node "$TEVM_CLI" sol Counter.sol --contract Counter --function setNumber --args '["1000"]' --json
 ```
 
 ## When to reach for something else
