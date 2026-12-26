@@ -3,7 +3,6 @@ title: What is the Tevm CLI?
 description: An in-process Ethereum CLI with persistent forks, readable traces, and typed JSON output.
 ---
 
-import { InstallCommand } from '../components/InstallCommand'
 import { HeroTerminal } from '../components/HeroTerminal'
 import { CommandExplorer } from '../components/CommandExplorer'
 import { TevmSites } from '../components/TevmSites'
@@ -13,7 +12,7 @@ import { TevmSites } from '../components/TevmSites'
 	<h1>An EVM in <span className="tevm-hero-accent">your terminal</span></h1>
 	<p className="tevm-hero-sub">`@tevm/cli` is an in-process Ethereum command line — a full EVM inside the CLI process, no Docker container, no background node, no `anvil` to babysit. `tevm-run` executes TypeScript scripts with the Tevm Solidity bundler already wired in.</p>
 	<div className="tevm-hero-actions">
-		<InstallCommand />
+		<a className="tevm-button tevm-button--primary" href="/getting-started">Set up the CLI →</a>
 		<a className="tevm-button" href="/playground">Try the playground →</a>
 	</div>
 </div>
@@ -28,10 +27,11 @@ ordinary shell commands.
 `tevm-run` is its sibling: a Bun-based runner that executes a TypeScript file with the
 Tevm Solidity bundler already wired in, so a script can `import` a `.sol` file directly.
 
+After [building the CLI](/getting-started), create and inspect a session offline.
+
 ```bash
-npm install --global @tevm/cli
-tevm session mainnet --fork https://mainnet.optimism.io --json
-tevm get-balance --address vitalik.eth --session mainnet --run --json
+node "$TEVM_CLI" session local --local --json
+node "$TEVM_CLI" session local --json
 ```
 
 ## Why it exists
@@ -55,7 +55,7 @@ Most Ethereum tooling makes you choose between a REPL and a daemon. Tevm CLI is 
 
 | Package | Binary | Runtime | Use it for |
 | --- | --- | --- | --- |
-| [`@tevm/cli`](/getting-started#install-tevmcli) | `tevm` | Node.js ≥ 24 | Shell-driven EVM work: forks, calls, state, compilation, a local JSON-RPC server. |
+| [`@tevm/cli`](/getting-started) | `tevm` | Node.js `^24.24.0` or `^26.15.1` | Shell-driven EVM work: forks, calls, state, compilation, a local JSON-RPC server. |
 | [`tevm-run`](/run) | `tevm-run` | Bun ≥ 1.0 | Executing a TypeScript script that imports Solidity contracts directly. |
 
 ## Where to go next

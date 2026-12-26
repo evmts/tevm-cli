@@ -1,24 +1,58 @@
 # tevm-run
 
 Run TypeScript scripts with Bun and import Solidity contracts directly. `tevm-run`
-preloads the Tevm Bun plugin, so a script can use a typed `.s.sol` import without a
-separate compile or code-generation step.
+registers a loader at startup and loads the Tevm Bun plugin on the first
+`.sol` import. Use `.s.sol` for contracts you want to deploy.
 
 ## Install
 
-`tevm-run` requires Bun 1 or newer. Install it globally:
+Use Bun 1 or newer. The package also declares Node.js `^24.24.0 || ^26.15.1`.
+Use Node.js 26.15.1 and pnpm 12.30.1 to set up the
+[repository checkout](https://github.com/evmts/tevm-cli). From its root,
+run the included example.
 
 ```sh
-bun add --global tevm-run
+bun --version
+pnpm install --frozen-lockfile
+export TEVM_RUNNER="$PWD/packages/tevm-run/src/tevm-run.js"
+(cd packages/tevm-run && bun "$TEVM_RUNNER" ./example/example.ts)
 ```
 
-Or run it without a global install:
-
-```sh
-bunx tevm-run ./script.ts
-```
+Expect `SimpleContract.get()` to return `20n`. If `bunx tevm-run` reports
+`preload not found "./plugins.js"`, check the runner version. Published
+versions including `1.0.0-rc.151` use a relative preload path. The checkout
+above generates an absolute path, so you can change projects in the same shell.
 
 ## Example
+
+In the same shell, change to `packages/tevm-run` to use the installed
+workspace dependencies. You can skip the next two blocks in that directory.
+
+For a separate Bun project, merge these pins into its `package.json` before
+installing. They keep the VM packages in sync and prevent missing
+`Eof` or `NoSignerAvailableError` exports during import. The actions
+version also advances the block timestamp when two blocks are mined
+within the same second.
+
+```json
+{
+  "type": "module",
+  "overrides": {
+    "@ethereumjs/vm": "10.1.2",
+    "@ethereumjs/evm": "10.1.2",
+    "@tevm/actions": "1.0.0-rc.151"
+  }
+}
+```
+
+```sh
+bun add tevm@1.0.0-next.149 @tevm/bun-plugin@1.0.0-next.148 viem@2.46.0
+bun add -d bun-types@1.4.5
+```
+
+Save both files in your chosen directory and launch from there.
+The loader reads `tevm.config.json` from the starting directory, even if
+the script changes directories before importing Solidity.
 
 ```solidity
 // Counter.s.sol
@@ -36,21 +70,28 @@ import { createMemoryClient } from 'tevm'
 import { Counter } from './Counter.s.sol'
 
 const client = createMemoryClient()
-const { createdAddress } = await client.tevmDeploy(Counter.deploy())
-await client.tevmMine()
+const { createdAddress } = await client.tevmDeploy({ ...Counter.deploy(), addToBlockchain: true })
+if (!createdAddress) throw new Error('Counter deployment failed')
 
-const counter = Counter.withAddress(createdAddress!)
+const counter = Counter.withAddress(createdAddress)
 console.log(await client.readContract(counter.read.number()))
 ```
 
 ```sh
-bunx tevm-run ./script.ts
+bun "$TEVM_RUNNER" ./script.ts
 ```
 
-Arguments after the script path are forwarded unchanged, including flags. `tevm-run` logs only the script path, so forwarded secrets stay out of logs:
+Expect the script to print `42n` and exit successfully. In a project without
+Tevm configuration the plugin can log `FailedToReadConfigError` followed by
+`Using default config.` before the result. The default settings work for
+this counter.
+
+The runner logs the script path and forwards
+arguments after it unchanged, including flags. The script's own output also
+appears in the terminal.
 
 ```sh
-bunx tevm-run ./script.ts --network optimism
+bun "$TEVM_RUNNER" ./script.ts --network optimism
 ```
 
 The package also exports `run`, `runArgs`, `parseArgs`, `resolveConfigPath`,

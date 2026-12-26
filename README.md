@@ -13,28 +13,31 @@ The packages were extracted from
 Git history intact. Core TEVM packages remain independently published npm
 dependencies, so this repository can be versioned and released on its own.
 
-## Install
+## Run from this checkout
 
-Install the main CLI globally:
-
-```sh
-npm install --global @tevm/cli
-tevm --help
-```
-
-Run a TEVM TypeScript script with Bun:
+Use Node.js 26.15.1 and pnpm 12.30.1 at the repository root. The current
+checkout provides a `tevm` binary. The published `@tevm/cli@0.0.0` exposes
+`create-tevm-app`, and `@tevm/cli@1.0.0-rc.151` exposes `cli`. Build locally to
+use the command set and dependency versions in this repository.
 
 ```sh
-npm install --global tevm-run
-tevm-run ./script.ts
+pnpm install --frozen-lockfile
+pnpm --filter @tevm/cli build
+export TEVM_CLI="$PWD/packages/tevm-cli/dist/cli.js"
+node "$TEVM_CLI" --version
+node "$TEVM_CLI" session local --local --json
 ```
 
-You can also run either tool without a global install:
+In the same shell, substitute `node "$TEVM_CLI"` for `tevm` in the
+[CLI examples](packages/tevm-cli/readme.md). For a Bun script, run the
+[local runner](packages/tevm-run/readme.md) against the included Solidity example.
 
 ```sh
-pnpm dlx @tevm/cli --help
-bunx tevm-run ./script.ts
+export TEVM_RUNNER="$PWD/packages/tevm-run/src/tevm-run.js"
+(cd packages/tevm-run && bun "$TEVM_RUNNER" ./example/example.ts)
 ```
+
+The included example reads `20n` from `SimpleContract.get()`.
 
 ## Development
 

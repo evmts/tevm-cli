@@ -5,8 +5,8 @@ description: A Bun wrapper that runs TypeScript scripts which import Solidity co
 
 # tevm-run
 
-`tevm-run` runs a TypeScript file with Bun, with the Tevm Solidity plugin already
-preloaded. That one detail is the whole point: inside a `tevm-run` script you can
+`tevm-run` runs a TypeScript file with Bun and loads the Tevm Solidity plugin on
+the first Solidity import. For example, you can write
 
 ```ts
 import { Counter } from './Counter.s.sol'
@@ -15,10 +15,15 @@ import { Counter } from './Counter.s.sol'
 and get a fully typed contract object — ABI, bytecode, and typed `read`/`write` helpers —
 with no build step, no codegen directory, and no `artifacts/` to keep in sync.
 
+Follow [the checkout setup](/getting-started) to set `TEVM_RUNNER`, then
+run the [complete example](/guides/tevm-run) from your script directory.
+
 ```bash
-npm install --global tevm-run
-tevm-run ./script.ts
+bun "$TEVM_RUNNER" ./script.ts
 ```
+
+If a published runner reports `preload not found "./plugins.js"`, use the
+checkout entry point above. It resolves the preload from the runner's own directory.
 
 ## What it actually does
 

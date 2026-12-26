@@ -4,26 +4,41 @@ Command-line interface for interacting with the Ethereum Virtual Machine with pe
 
 ## Installation
 
-```bash
-npm install -g @tevm/cli
-```
-
-Or run without a global install:
+The package supports Node.js `^24.24.0` or `^26.15.1`. To build the current
+CLI, use Node.js 26.15.1 and pnpm 12.30.1 in the
+[repository root](https://github.com/evmts/tevm-cli).
 
 ```bash
-npx @tevm/cli --help
+pnpm install --frozen-lockfile
+pnpm --filter @tevm/cli build
+export TEVM_CLI="$PWD/packages/tevm-cli/dist/cli.js"
+node "$TEVM_CLI" --help
 ```
+
+Use `node "$TEVM_CLI"` in place of `tevm` in the examples below.
+Older npm packages can install a different binary. In particular,
+`@tevm/cli@0.0.0` provides `create-tevm-app` and `1.0.0-rc.151` provides `cli`.
 
 ## Quick Start
 
 ### Start or Reuse a Persistent Local Session
 
-```bash
-# Create a local fork session pinned to Optimism
-tevm session optimism --fork https://mainnet.optimism.io --json
+For an offline check, create a named session and inspect it from a second process.
 
-# Or create an offline local EVM session
-tevm session local --local --json
+```bash
+node "$TEVM_CLI" session local --local --json
+node "$TEVM_CLI" session local --json
+```
+
+Both commands return `ok: true`, `command: "session"` and `session: "local"`.
+On creation, `result.blockNumber` is the string `"0"` and `result.path` points to
+the saved file. Reusing the session preserves its state and omits `result.path`.
+Use a fresh name if `local` already refers to a fork.
+
+To start from a remote chain, supply its RPC endpoint.
+
+```bash
+tevm session optimism --fork https://mainnet.optimism.io --json
 ```
 
 ### Execute a Raw EVM Call
