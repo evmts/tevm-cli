@@ -70,3 +70,36 @@ describe('CLI output', () => {
 		expect(formatHumanResult('get-chain-id', 10n, {})).toBe('10')
 	})
 })
+
+describe('renderCallTrace tree layout', () => {
+	it('keeps sibling connectors aligned across nested frames without an abi', () => {
+		const trace = renderCallTrace({
+			type: 'CALL',
+			to: '0xaa',
+			input: '0x1234567890',
+			gasUsed: 0n,
+			calls: [
+				{
+					type: 'DELEGATECALL',
+					to: '0xbb',
+					input: '0x',
+					calls: [{ type: 'STATICCALL', to: '0xcc', error: 'out of gas' }],
+				},
+				{
+					type: 'CREATE',
+					input: '0x6080604052',
+					error: 'execution reverted',
+					revertReason: 'denied',
+					calls: [{ to: '0xdd' }],
+				},
+			],
+		})
+		expect(trace.split('\n')).toEqual([
+			'CALL 0xaa 0x12345678 [gas 0]',
+			'├─ DELEGATECALL 0xbb',
+			'│  └─ STATICCALL 0xcc ERROR out of gas',
+			'└─ CREATE <create> 0x60806040 REVERT denied',
+			'   └─ CALL 0xdd',
+		])
+	})
+})
