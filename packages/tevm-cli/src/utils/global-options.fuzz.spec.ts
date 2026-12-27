@@ -1,7 +1,8 @@
 import * as fc from 'fast-check'
 import { afterEach, describe, expect, it } from 'vitest'
 import { normalizeGlobalOptions } from './global-options.js'
-import { getSessionPath, parseSessionBlockNumber } from './session.js'
+import { formatJsonFailure, formatJsonSuccess } from './output.js'
+import { getSessionPath, normalizeSessionState, parseSessionBlockNumber, restoreSessionBlockNumber } from './session.js'
 
 const runs = Number(process.env['FUZZ_RUNS'] ?? 500)
 const originalJson = process.env['TEVM_JSON']
@@ -112,3 +113,77 @@ describe('session input fuzz', () => {
 		)
 	})
 })
+
+const uint256 = fc.bigInt({ min: 0n, max: (1n << 256n) - 1n })
+
+it('normalization is idempotent when the normalized environment is retained', () => {
+	fc.assert(
+		fc.property(sessionName, fc.boolean(), fc.array(commandArg, { maxLength: 8 }), (name, json, args) => {
+			const raw = ['node', 'tevm', 'call', `--session=${name}`, `--json=${json}`, ...args]
+			const first = normalizeGlobalOptions(raw)
+			expect(normalizeGlobalOptions(first.argv)).toEqual(first)
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('round trips nested exact balances through a JSON envelope without losing account order', () => {
+	fc.assert(
+		fc.property(fc.array(uint256, { maxLength: 8 }), sessionName, (values, session) => {
+			const result = new Map(values.map((value, index) => [`row${index}`, new Set([value])]))
+			const output = JSON.parse(formatJsonSuccess('dump-state', result, session))
+			expect(output.session).toBe(session)
+			expect(Object.values(output.result)).toEqual(values.map((value) => [String(value)]))
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('encodes arbitrary diagnostic text in exactly one failure object', () => {
+	fc.assert(
+		fc.property(fc.string(), fc.string(), (command, message) => {
+			expect(JSON.parse(formatJsonFailure(command, new Error(message)))).toEqual({
+				ok: false,
+				command,
+				error: { message },
+			})
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('normalizes compact storage to an idempotent 32-byte representation preserving its numeric value', () => {
+	fc.assert(
+		fc.property(uint256, (value) => {
+			const compact = `0x${value.toString(16)}`
+			const before = { state: { account: { storage: { slot: compact } } } }
+			const after = normalizeSessionState(before) as typeof before
+			const word = after.state.account.storage.slot
+			expect(word).toHaveLength(66)
+			expect(BigInt(word)).toBe(value)
+			expect(normalizeSessionState(after)).toEqual(after)
+			expect(before.state.account.storage.slot).toBe(compact)
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('restores an exact generated positive delta independently of the absolute height', async () => {
+	await fc.assert(
+		fc.asyncProperty(uint256, fc.integer({ min: 1, max: 1000000 }), async (base, count) => {
+			const calls: Array<{ blockCount: number; interval: number }> = []
+			const client = {
+				getBlockNumber: async () => base,
+				tevmMine: async (params: { blockCount: number; interval: number }) => calls.push(params),
+			}
+			await restoreSessionBlockNumber(client, {
+				version: 1,
+				name: 'test',
+				updatedAt: '',
+				blockNumber: String(base + BigInt(count)),
+			})
+			expect(calls).toEqual([{ blockCount: count, interval: 1 }])
+		}),
+		{ numRuns: runs },
+	)
+}, 30000)

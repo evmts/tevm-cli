@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import * as fc from 'fast-check'
 import { parseArgs } from './parseArgs.js'
+import { runArgs } from './runArgs.js'
 
 const runs = Number(process.env['FUZZ_RUNS'] ?? 500)
 const entry = fc.constantFrom('tevm-run', 'tevm-run.js', '/usr/local/bin/tevm-run', 'C:\\bin\\tevm-run.js')
@@ -63,6 +64,51 @@ it('never reinterprets runner names anywhere in a wrapped script argument list',
 		fc.property(scriptPath, forwarded, entry, forwarded, (script, before, marker, after) => {
 			const data = [script, ...before, marker, ...after]
 			expect(parseArgs(['bun', 'wrapper.ts', ...data]).positionals).toEqual(data)
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('bare and embedded entry points build identical Bun vectors for separated scripts', () => {
+	fc.assert(
+		fc.property(entry, scriptPath, forwarded, (bin, script, tail) => {
+			const build = (argv: string[]) => {
+				const [path, ...args] = parseArgs(argv).positionals
+				return runArgs(path!, args)
+			}
+			expect(build([bin, '--', script, ...tail])).toEqual(build(['bun', 'wrapper.ts', '--', script, ...tail]))
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('escapes only the selected dash-prefixed filename, never its repeated occurrences in the tail', () => {
+	fc.assert(
+		fc.property(fc.string({ minLength: 1, maxLength: 30 }), forwarded, (suffix, tail) => {
+			const name = `-${suffix}`
+			const vector = runArgs(name, [name, ...tail, name])
+			expect(vector.slice(3)).toEqual([`./${name}`, name, ...tail, name])
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('suffix extension commutes with script selection and Bun argument construction', () => {
+	fc.assert(
+		fc.property(scriptPath, forwarded, forwarded, (script, before, after) => {
+			const prefix = runArgs(script, before)
+			const argv = ['tevm-run', script, ...before, ...after]
+			const [selected, ...args] = parseArgs(argv).positionals
+			expect(runArgs(selected!, args)).toEqual([...prefix, ...after])
+		}),
+		{ numRuns: runs },
+	)
+})
+
+it('near-match runtime names must still consume their wrapper argument', () => {
+	fc.assert(
+		fc.property(entry, fc.stringMatching(/^[a-z]{1,8}$/), scriptPath, (name, suffix, script) => {
+			expect(parseArgs([name + suffix, 'wrapper.ts', script]).positionals).toEqual([script])
 		}),
 		{ numRuns: runs },
 	)

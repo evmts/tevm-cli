@@ -66,3 +66,46 @@ describe('global CLI options', () => {
 		expect(formatGlobalOptionsError(['node', 'tevm', 'call', '--no-json'], new Error('x')).stream).toBe('stderr')
 	})
 })
+
+describe('environment and option precedence', () => {
+	it('retains environment defaults when no global arguments are passed', () => {
+		process.env['TEVM_JSON'] = 'true'
+		process.env['TEVM_SESSION'] = 'inherited'
+		expect(normalizeGlobalOptions(['node', 'tevm', 'call'])).toEqual({
+			json: true,
+			session: 'inherited',
+			argv: ['node', 'tevm', 'call'],
+		})
+	})
+
+	it('lets the last session override replace both the inherited and earlier inline selection', () => {
+		process.env['TEVM_SESSION'] = 'old'
+		const result = normalizeGlobalOptions(['node', 'tevm', '--session=first', 'call', '--session', 'last'])
+		expect(result.session).toBe('last')
+		expect(process.env['TEVM_SESSION']).toBe('last')
+		expect(result.argv).toEqual(['node', 'tevm', 'call'])
+	})
+
+	it('does not commit partial environment changes when a later session argument is invalid', () => {
+		process.env['TEVM_JSON'] = 'false'
+		process.env['TEVM_SESSION'] = 'saved'
+		expect(() => normalizeGlobalOptions(['node', 'tevm', '--json', '--session=new', '--session='])).toThrow()
+		expect(process.env['TEVM_JSON']).toBe('false')
+		expect(process.env['TEVM_SESSION']).toBe('saved')
+	})
+
+	it('ignores truthy strings when deciding whether to bypass the editor', () => {
+		expect(shouldRunDirectly({ run: 'true', json: 'false' })).toBe(false)
+	})
+
+	it('identifies the root command when a global error happens without a subcommand', () => {
+		const result = formatGlobalOptionsError(['node', 'tevm', '--session=', '--json'], 'missing')
+		expect(result.stream).toBe('stdout')
+		expect(JSON.parse(result.text)).toEqual({ ok: false, command: 'tevm', error: { message: 'missing' } })
+	})
+
+	it('keeps lookalike command options and positional empty strings intact', () => {
+		const argv = ['node', 'tevm', 'call', '--json-file', '', '--session-id', 'demo']
+		expect(normalizeGlobalOptions(argv).argv).toEqual(argv)
+	})
+})

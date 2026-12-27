@@ -45,6 +45,93 @@ describe('tevm-run binary', () => {
 	})
 
 	it(
+		'preserves the caller working directory and explicit environment for an absolute script',
+		async () => {
+			const cwd = temporaryDirectory()
+			const script = join(temporaryDirectory(), 'inspect.ts')
+			writeFileSync(script, 'console.log(JSON.stringify([process.cwd(), process.env.EXAMPLE_MODE]))')
+			const result = await tevmRun([script], cwd, { EXAMPLE_MODE: 'offline' })
+			expect(result.exitCode, result.stderr).toBe(0)
+			expect(JSON.parse(result.stdout.trim().split('\n').at(-1)!)).toEqual([cwd, 'offline'])
+		},
+		processTimeout + 5000,
+	)
+
+	it(
+		'loads relative imports from the script directory even when invoked from elsewhere',
+		async () => {
+			const directory = temporaryDirectory()
+			const script = join(directory, 'read values.ts')
+			writeFileSync(join(directory, 'values.ts'), 'export const answer = 42')
+			writeFileSync(script, "import { answer } from './values.ts'; console.log(answer)")
+			const result = await tevmRun([script], temporaryDirectory())
+			expect(result.exitCode, result.stderr).toBe(0)
+			expect(result.stdout).toBe(`[tevm-run] ${script}\n42\n`)
+		},
+		processTimeout + 5000,
+	)
+
+	it(
+		'routes diagnostic output to stderr on a successful script',
+		async () => {
+			const cwd = temporaryDirectory()
+			writeFileSync(join(cwd, 'echo.ts'), "console.error('diagnostic'); console.log('result')")
+			const result = await tevmRun(['./echo.ts'], cwd)
+			expect(result.exitCode, result.stderr).toBe(0)
+			expect(result.stdout).toBe('[tevm-run] ./echo.ts\nresult\n')
+			expect(result.stderr).toContain('diagnostic')
+		},
+		processTimeout + 5000,
+	)
+
+	it(
+		'awaits asynchronous work before reporting successful completion',
+		async () => {
+			const cwd = temporaryDirectory()
+			writeFileSync(join(cwd, 'async.ts'), "await Bun.sleep(2); console.log('completed')")
+			const result = await tevmRun(['./async.ts'], cwd)
+			expect(result.exitCode, result.stderr).toBe(0)
+			expect(result.stdout).toEndWith('completed\n')
+		},
+		processTimeout + 5000,
+	)
+
+	it(
+		'isolates per-process temporary configs when two runners share a temporary directory',
+		async () => {
+			const cwd = temporaryDirectory()
+			const env = { TMPDIR: cwd, TMP: cwd, TEMP: cwd }
+			const script = join(cwd, 'config.ts')
+			const module = new URL('./configPath.js', import.meta.url).href
+			writeFileSync(
+				script,
+				`import { resolveConfigPath } from ${JSON.stringify(module)}; console.log(resolveConfigPath())`,
+			)
+			const results = await Promise.all([tevmRun([script], cwd, env), tevmRun([script], cwd, env)])
+			const paths = results.map((result) => {
+				expect(result.exitCode, result.stderr).toBe(0)
+				return result.stdout.trim().split('\n').at(-1)!
+			})
+			expect(new Set(paths).size).toBe(2)
+			for (const file of paths) expect(dirname(dirname(file))).toBe(cwd)
+			expect(readdirSync(cwd).filter((name) => name.startsWith('tevm-run-'))).toEqual([])
+		},
+		processTimeout + 5000,
+	)
+
+	it(
+		'reports an uncaught script exception with its original message',
+		async () => {
+			const cwd = temporaryDirectory()
+			writeFileSync(join(cwd, 'failure.ts'), "throw new Error('task aborted before write')")
+			const result = await tevmRun(['./failure.ts'], cwd)
+			expect(result.exitCode).toBe(1)
+			expect(result.stderr).toContain('task aborted before write')
+			expect(result.stderr).toContain('Failed with code 1')
+		},
+		processTimeout + 5000,
+	)
+	it(
 		'runs a dash-prefixed filename after the argument separator',
 		async () => {
 			const cwd = temporaryDirectory()
