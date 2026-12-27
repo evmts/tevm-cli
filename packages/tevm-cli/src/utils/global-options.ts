@@ -105,6 +105,6 @@ export function formatGlobalOptionsError(
 	if (!json) {
 		return { stream: 'stderr', text: `error: ${message}\n` }
 	}
-	const command = args.find((value) => !value.startsWith('-')) ?? 'tevm'
+	const command = args.find((value, index) => !value.startsWith('-') && args[index - 1] !== '--session') ?? 'tevm'
 	return { stream: 'stdout', text: `${JSON.stringify({ ok: false, command, error: { message } }, null, 2)}\n` }
 }

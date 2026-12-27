@@ -98,6 +98,20 @@ describe('environment and option precedence', () => {
 		expect(shouldRunDirectly({ run: 'true', json: 'false' })).toBe(false)
 	})
 
+	it.each([
+		{ env: 'false', args: ['--json', '--session', 'demo', 'call', '--session'], command: 'call' },
+		{ env: 'true', args: ['--session', 'demo', '--session=other', 'call', '--session='], command: 'call' },
+		{ env: 'true', args: ['--session', 'demo', '--session'], command: 'tevm' },
+	])('skips session names in JSON errors for $args', ({ env, args, command }) => {
+		process.env['TEVM_JSON'] = env
+		const argv = ['node', 'tevm', ...args]
+		const message = '--session requires a name'
+		expect(() => normalizeGlobalOptions(argv)).toThrow(message)
+		const result = formatGlobalOptionsError(argv, new Error(message))
+		expect(result.stream).toBe('stdout')
+		expect(JSON.parse(result.text)).toEqual({ ok: false, command, error: { message } })
+	})
+
 	it('identifies the root command when a global error happens without a subcommand', () => {
 		const result = formatGlobalOptionsError(['node', 'tevm', '--session=', '--json'], 'missing')
 		expect(result.stream).toBe('stdout')
