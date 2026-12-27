@@ -5,7 +5,7 @@ The checker inventories production modules that directly use filesystem, process
 | Production module | Reviewed SHA-256 | Evidence |
 | --- | --- | --- |
 | `packages/tevm-cli/src/cli.tsx` | `a9a466518f90b604b420fe4d337d5c48f0733a1dd708bcbf0db34dd91a0fca4b` | [ARG] Option parsing failures set exit status 1 after writing the error to its selected stream. |
-| `packages/tevm-cli/src/commands/action/simulateCalls.tsx` | `3d95fe53b1eccb3d2d7ca6e5adb3acf49fccd03417f6a3bc742077f43577a9c4` | [ARG] The calls operand selects inline JSON or a caller-selected UTF-8 file. JSON.parse decodes the contents as data. |
+| `packages/tevm-cli/src/commands/action/simulateCalls.tsx` | `7315e248f77eaebd9b75905009e7460bab0e27ac53cb408973c3c658ed3e05f6` | [ARG] The calls operand selects inline JSON or a caller-selected UTF-8 file. JSON.parse decodes the contents as data. |
 | `packages/tevm-cli/src/commands/compile.tsx` | `f453eb858292ab61f2ad6ced50590526b64da018b85f63a0d1310141dbc3bf5d` | [ARG] Reads Solidity sources from the selected working directory and writes compiler output into the artifacts directory. |
 | `packages/tevm-cli/src/commands/contract.tsx` | `1ba26c701e3fb05742ad9bfabe94bacaf3d14c424703114e6b1c5b2e3689017e` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
 | `packages/tevm-cli/src/commands/create.tsx` | `0fb1b01a12004e2f7213084b43df29452325226a68db79a2a583b96716e853ed` | [TEST] cli-integration.spec.ts checks the scaffolded source and its repeatable build command. |
@@ -14,10 +14,10 @@ The checker inventories production modules that directly use filesystem, process
 | `packages/tevm-cli/src/commands/generate.tsx` | `1768c34dd64476c47ec783ecc6d720b3993865be7231321dc41cdc58dd2a980f` | [TEST] generate-verbose.spec.ts checks generation failures and output collisions before files are written. |
 | `packages/tevm-cli/src/commands/loadState.tsx` | `da154ce0fc2942c7553b5584db645ba1bc92df93f53626b781aad24982e310d1` | [ARG] Decodes the selected state file as JSON before sending it to tevmLoadState. |
 | `packages/tevm-cli/src/commands/mine.tsx` | `9e70ccd116220a49158f7dc3c194c8d1d96d79612986301f2eb5360f17296473` | [ARG] Passes the parsed block count and interval to the selected client. |
-| `packages/tevm-cli/src/commands/multicall.tsx` | `11437beaf2b430a036bd119f6437ee42119effc0d185ce0ba9b3cbe0ceab5659` | [ARG] Decodes inline contract descriptions or reads them from the selected JSON file. |
+| `packages/tevm-cli/src/commands/multicall.tsx` | `18a6b58cf34c6ca42e17804d7b5b04d5fdb279230ddb6dc68054945f36a57f05` | [ARG] Decodes inline contract descriptions or reads them from the selected JSON file. |
 | `packages/tevm-cli/src/commands/readContract.tsx` | `df0970dc0fc3efb5188fbe39145c3eb5444f866f9a883bc2e0c30a3133b0b4d3` | [ARG] ABI input can name a caller-selected file. Its contents are read as UTF-8 and decoded as JSON. |
 | `packages/tevm-cli/src/commands/setAccount.tsx` | `ba59e4c546a3a080bcf1741cb76dd126c913de8f5928d1aead3ee7932ed79448` | [ARG] Account mutations are issued through tevmSetAccount on the selected client. |
-| `packages/tevm-cli/src/commands/setStorageAt.tsx` | `5dc7b81197acace8d9e5ccbfbf5a70daa33f32fae6d8de45dc091141ccf5d2f1` | [ARG] Passes the requested account, slot and value to the selected client. |
+| `packages/tevm-cli/src/commands/setStorageAt.tsx` | `ce10dbafcb8e762785e094d4cd4fc3eec566b9cfea84bc3fe4e898e0bf9c341b` | [ARG] Passes the requested account, slot and value to the selected client. |
 | `packages/tevm-cli/src/commands/sol.tsx` | `fcc46e3b7dd27fc4d0a46ee5310a5bccbc942645eafe18814423a9b3b8de6b59` | [ARG] Reads Solidity source from the resolved source path and mines the deployment block. |
 | `packages/tevm-cli/src/commands/tsc.tsx` | `0238e4f0e5e3e6ecc066cbc773d127564a074b41f2f919616b385b8d26cdd1c3` | [ARG] The compiler subprocess receives process.execPath and an argument array. |
 | `packages/tevm-cli/src/hooks/useAction.tsx` | `a003d7de20ff5555975b84140025ee7a50092be6b3161ea5a0b78e5aa3692399` | [ARG] Restores the selected session into the memory client after expanding compact storage words. Output tests distinguish a missing record from an unfinished query. |

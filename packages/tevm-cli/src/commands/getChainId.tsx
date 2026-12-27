@@ -1,7 +1,7 @@
-import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import { commandOptions } from '../utils/commandOptions.js'
 
 // Add command description for help output
 export const description = 'Get the chain ID\nExample: tevm get-chain-id --rpc https://mainnet.optimism.io --run --json'
@@ -15,38 +15,7 @@ const optionDescriptions = {
 export const args = z.tuple([])
 
 export const options = z.object({
-	// Interactive mode flag
-	run: z
-		.boolean()
-		.default(false)
-		.describe(
-			option({
-				description: 'Run directly without interactive parameter editing (env: TEVM_RUN)',
-				alias: 'r',
-			}),
-		),
-
-	// Transport options
-	rpc: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.rpc,
-				defaultValueDescription: 'http://localhost:8545',
-			}),
-		),
-
-	// Output formatting
-	json: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: 'Emit the stable machine-readable JSON envelope (env: TEVM_JSON)',
-				defaultValueDescription: 'false',
-			}),
-		),
+	...commandOptions(optionDescriptions.rpc),
 })
 
 type Props = {
