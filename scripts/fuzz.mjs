@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs'
 import path, { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createSeededRng, readIntFlag } from './fuzz-options.mjs'
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
 	console.log(`fuzz — Adversarial CLI args, flags, ports, RPC URLs & injection fuzzer
@@ -26,16 +27,6 @@ Options:
   --seed <u32>   Deterministic PRNG seed (default: 0x7e7c1101)
   -h, --help     Show this help message`)
 	process.exit(0)
-}
-
-function readIntFlag(name, fallback) {
-	const idx = process.argv.indexOf(name)
-	if (idx === -1) return fallback
-	const parsed = Number(process.argv[idx + 1])
-	if (!Number.isInteger(parsed) || parsed < 1) {
-		throw new Error(`Invalid ${name} value: ${String(process.argv[idx + 1])}`)
-	}
-	return parsed
 }
 
 const TRIALS = readIntFlag('--trials', 750)
@@ -60,16 +51,6 @@ const { options: serveOptions } = await import(
 )
 const { parseArgs } = await import(pathToFileURL(resolve(ROOT, 'packages/tevm-run/src/parseArgs.js')).href)
 const { runArgs } = await import(pathToFileURL(resolve(ROOT, 'packages/tevm-run/src/runArgs.js')).href)
-
-function createSeededRng(seed) {
-	let state = seed >>> 0
-	return () => {
-		state = (state + 0x6d2b79f5) >>> 0
-		let t = Math.imul(state ^ (state >>> 15), 1 | state)
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-	}
-}
 
 function assert(cond, msg) {
 	if (!cond) throw new Error(`FUZZ INVARIANT VIOLATION: ${msg}`)
