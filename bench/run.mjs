@@ -180,7 +180,7 @@ if (JSON_OUT) {
 	console.log(`tevm-cli bench (${SMOKE ? 'smoke' : 'full'}, warmup=${WARMUP}, iters=${ITERATIONS}, batch=${BATCH}):`)
 	for (const r of results) {
 		console.log(
-			`  ${r.name.padEnd(44)} p50=${String(r.p50Ns).padStart(9)}ns  p95=${String(r.p95Ns).padStart(9)}ns  p99=${String(r.p99Ns).padStart(9)}ns  ops/s=${r.opsPerSec.toLocaleString('en-US')}`,
+			`  ${r.name.padEnd(44)} p50=${String(r.p50Ns).padStart(9)}ns  p95=${String(r.p95Ns).padStart(9)}ns  p99=${String(r.p99Ns).padStart(9)}ns  iqr=${String(r.iqrNs).padStart(9)}ns  ops/s=${r.opsPerSec.toLocaleString('en-US')}`,
 		)
 	}
 }

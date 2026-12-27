@@ -24,7 +24,10 @@ for (const [index, [initial, args]] of cases.entries()) {
 	const actual = normalizeGlobalOptions(argv)
 	assert.equal(String(actual.json), modes[index], JSON.stringify(argv))
 	assert.equal(failure.stream, actual.json ? 'stdout' : 'stderr', JSON.stringify(argv))
-	if (actual.json) assert.equal(JSON.parse(failure.text).ok, false)
+	if (actual.json) {
+		const { ok, command, error } = JSON.parse(failure.text)
+		assert.deepEqual([ok, command, error?.message], [false, 'call', 'missing session'], JSON.stringify(argv))
+	}
 }
 console.log(`${cases.length} differential vectors passed`)
 
