@@ -136,6 +136,26 @@ describe('terminal and machine output edge cases', () => {
 		expect(JSON.parse(JSON.parse(failure).error.message)).toEqual({ height: String(2n ** 100n), codes: [1, 2] })
 	})
 
+	it('uses shortMessage when a thrown object has no message field', () => {
+		expect(JSON.parse(formatJsonFailure('call', { shortMessage: 'x' }))).toStrictEqual({
+			ok: false,
+			command: 'call',
+			error: { message: 'x' },
+		})
+	})
+
+	it('serializes a plain thrown object as compact JSON with bigint fields as strings', () => {
+		expect(JSON.parse(formatJsonFailure('call', { code: 1n })).error.message).toBe('{"code":"1"}')
+	})
+
+	it('renders a thrown undefined as text instead of dropping the error message', () => {
+		expect(JSON.parse(formatJsonFailure('call', undefined))).toStrictEqual({
+			ok: false,
+			command: 'call',
+			error: { message: 'undefined' },
+		})
+	})
+
 	it('renders a thrown null as an explicit text diagnostic', () => {
 		expect(JSON.parse(formatJsonFailure('call', null)).error.message).toBe('null')
 	})
