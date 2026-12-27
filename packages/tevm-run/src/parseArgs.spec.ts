@@ -64,5 +64,7 @@ describe('embedded and bare runners', () => {
 	})
 	it.each(['tevm-run', '/bin/tevm-run.js', 'C:\\bin\\tevm-run'])('allows a bare %s invocation', (bin) => {
 		expect(parseArgs([bin, './demo.ts', 'tevm-run']).positionals).toEqual(['./demo.ts', 'tevm-run'])
+		expect(() => parseArgs([bin, '-file.ts'])).toThrow(TypeError)
+		expect(parseArgs([bin, '--', '-file.ts', '--']).positionals).toEqual(['-file.ts', '--'])
 	})
 })

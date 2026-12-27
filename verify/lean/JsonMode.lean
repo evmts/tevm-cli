@@ -6,6 +6,11 @@ def jsonStep (mode : Bool) (arg : String) : Bool :=
 
 def jsonMode (mode : Bool) (args : List String) := args.foldl jsonStep mode
 
+/-- A second argument batch starts in the mode selected by the first. -/
+theorem jsonMode_append (mode : Bool) (first second : List String) :
+    jsonMode mode (first ++ second) = jsonMode (jsonMode mode first) second := by
+  simp [jsonMode, List.foldl_append]
+
 theorem last_enable (mode : Bool) (previous : List String) :
     jsonMode mode (previous ++ ["--json"]) = true := by
   simp [jsonMode, List.foldl_append, jsonStep]
@@ -18,8 +23,8 @@ theorem last_disable (mode : Bool) (previous : List String) :
 theorem unrelated_suffix (mode : Bool) (previous suffix : List String)
     (h : ∀ arg ∈ suffix, arg ≠ "--json" ∧ arg ≠ "--no-json" ∧ arg.startsWith "--json=" = false) :
     jsonMode mode (previous ++ suffix) = jsonMode mode previous := by
+  rw [jsonMode_append]
   unfold jsonMode
-  rw [List.foldl_append]
   induction suffix with
   | nil => rfl
   | cons arg args ih =>

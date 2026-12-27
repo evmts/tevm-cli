@@ -26,6 +26,20 @@ describe('parseArgs fuzz', () => {
 		)
 	})
 
+	it('removes exactly one separator in a bare invocation and preserves all script data', () => {
+		fc.assert(
+			fc.property(
+				entry,
+				fc.oneof(scriptPath, entry, fc.constantFrom('--', '-file', '--help')),
+				forwarded,
+				(bin, script, rest) => {
+					expect(parseArgs([bin, '--', script, ...rest]).positionals).toEqual([script, ...rest])
+				},
+			),
+			{ numRuns: runs },
+		)
+	})
+
 	it('either returns a non-empty script path or throws a typed error for arbitrary argv', async () => {
 		await fc.assert(
 			fc.property(fc.array(fc.string({ maxLength: 30 }), { maxLength: 12 }), (argv) => {

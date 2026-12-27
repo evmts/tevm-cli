@@ -22,3 +22,9 @@ theorem bare_preserves_tail (bin script : String) (tail : List String)
     (bin_ok : bareRunner bin = true) (script_ok : script ≠ "--") :
     runnerArgs (bin :: script :: tail) = script :: tail := by
   simp [runnerArgs, List.headD, bin_ok, script_ok]
+
+/-- After a bare runner and one separator, even a second separator is script data. -/
+theorem separated_bare_preserves_tail (bin script : String) (tail : List String)
+    (bin_ok : bareRunner bin = true) :
+    runnerArgs (bin :: "--" :: script :: tail) = script :: tail := by
+  simp [runnerArgs, List.headD, bin_ok]
