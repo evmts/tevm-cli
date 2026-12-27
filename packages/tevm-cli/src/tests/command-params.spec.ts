@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createPublicClient, custom, toEventSelector } from 'viem'
 import { describe, expect, it, vi } from 'vitest'
 import CreateContractEventFilter from '../commands/createContractEventFilter.js'
@@ -24,6 +27,22 @@ const approval = { type: 'event', name: 'Approval', inputs: [] }
 const abi = JSON.stringify([transfer, approval, { type: 'function', name: 'balanceOf', inputs: [] }])
 
 describe('event filters', () => {
+	it('reads an ABI file through both event filter commands', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'tevm-events-'))
+		try {
+			const file = join(dir, 'events.json')
+			writeFileSync(file, abi)
+			const options = { abi: file, eventName: 'Approval' }
+			expect(await action(CreateEventFilter, options)).toHaveProperty('event', approval)
+			expect(await action(CreateContractEventFilter, options)).toMatchObject({
+				abi: JSON.parse(abi),
+				eventName: 'Approval',
+			})
+		} finally {
+			rmSync(dir, { recursive: true, force: true })
+		}
+	})
+
 	it('sends the selected event and indexed arguments to eth_newFilter', async () => {
 		const request = vi.fn(async () => '0x1')
 		const client = createPublicClient({ transport: custom({ request }) })
