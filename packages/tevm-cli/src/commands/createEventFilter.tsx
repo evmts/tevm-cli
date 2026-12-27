@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import { eventFilterParams } from '../utils/event-filter.js'
 
 // Add command description for help output
 export const description =
@@ -117,82 +117,13 @@ type Props = {
 	options: z.infer<typeof options>
 }
 
-// Default Transfer event for ERC20
-const DEFAULT_EVENT_ABI = {
-	event: {
-		inputs: [
-			{
-				indexed: true,
-				name: 'from',
-				type: 'address',
-			},
-			{
-				indexed: true,
-				name: 'to',
-				type: 'address',
-			},
-			{
-				indexed: true,
-				name: 'tokenId',
-				type: 'uint256',
-			},
-		],
-		name: 'Transfer',
-		type: 'event',
-	},
-}
-
 // COMPREHENSIVE DEFAULTS
 const defaultValues: Record<string, any> = {
 	address: '0x0000000000000000000000000000000000000000',
-	eventName: 'Transfer',
 	args: '[]',
 	fromBlock: 'latest',
 	toBlock: 'latest',
 	rpc: 'http://localhost:8545',
-}
-
-// Helper function to parse ABI
-const parseAbi = (abiString?: string): any => {
-	if (!abiString) return DEFAULT_EVENT_ABI
-	try {
-		return JSON.parse(abiString.trim().startsWith('[') ? abiString : readFileSync(abiString, 'utf8'))
-	} catch (e) {
-		throw new Error(`Invalid ABI JSON: ${(e as Error).message}`)
-	}
-}
-
-// Helper function to parse args
-const parseArgs = (argsString?: string): any[] => {
-	if (!argsString) return []
-	try {
-		const args = JSON.parse(argsString)
-		if (!Array.isArray(args)) {
-			throw new Error('Args must be a JSON array')
-		}
-		return args
-	} catch (e) {
-		throw new Error(`Invalid args JSON: ${(e as Error).message}`)
-	}
-}
-
-// Helper function to parse block identifiers
-const parseBlockIdentifier = (blockId?: string): string | bigint | undefined => {
-	if (!blockId) return undefined
-	if (
-		blockId === 'latest' ||
-		blockId === 'earliest' ||
-		blockId === 'pending' ||
-		blockId === 'safe' ||
-		blockId === 'finalized'
-	) {
-		return blockId
-	}
-	try {
-		return BigInt(blockId)
-	} catch (_e) {
-		throw new Error(`Invalid block identifier "${blockId}"`)
-	}
 }
 
 export default function CreateEventFilter({ options }: Props) {
@@ -203,36 +134,7 @@ export default function CreateEventFilter({ options }: Props) {
 		defaultValues,
 		optionDescriptions,
 
-		// Create params
-		createParams: (enhancedOptions: Record<string, any>) => {
-			const params: Record<string, any> = {
-				abi: parseAbi(enhancedOptions['abi']),
-			}
-
-			// Add optional parameters
-			if (enhancedOptions['address']) {
-				params['address'] = enhancedOptions['address']
-			}
-
-			if (enhancedOptions['eventName']) {
-				params['eventName'] = enhancedOptions['eventName']
-			}
-
-			if (enhancedOptions['args']) {
-				params['args'] = parseArgs(enhancedOptions['args'])
-			}
-
-			// Add block range if specified
-			if (enhancedOptions['fromBlock']) {
-				params['fromBlock'] = parseBlockIdentifier(enhancedOptions['fromBlock'])
-			}
-
-			if (enhancedOptions['toBlock']) {
-				params['toBlock'] = parseBlockIdentifier(enhancedOptions['toBlock'])
-			}
-
-			return params
-		},
+		createParams: eventFilterParams,
 
 		// Execute the action
 		executeAction: async (client: any, params: any): Promise<any> => {

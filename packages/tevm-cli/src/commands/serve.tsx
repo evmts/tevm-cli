@@ -174,7 +174,7 @@ export default function Serve({ options }: Props) {
 			}
 
 			// Tab navigation when not in interactive mode
-			if (key.tab || key.rightArrow) {
+			if ((key.tab && !key.shift) || key.rightArrow) {
 				setActiveTab((prev) => (prev + 1) % tabs.length)
 			} else if ((key.shift && key.tab) || key.leftArrow) {
 				setActiveTab((prev) => (prev - 1 + tabs.length) % tabs.length)

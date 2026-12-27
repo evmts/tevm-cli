@@ -77,7 +77,7 @@ export default function Create({ options, args: [defaultName] }: Props) {
 						name: packageName,
 						type: 'module',
 						scripts: {
-							build: 'tevm generate contract',
+							build: 'tevm generate contract --force',
 						},
 						dependencies: {
 							tevm: 'latest',

@@ -222,6 +222,9 @@ describe('CLI integration', () => {
 			result: { path: project },
 		})
 		expect(existsSync(path.join(project, 'src', 'Counter.sol'))).toBe(true)
+		expect(JSON.parse(readFileSync(path.join(project, 'package.json'), 'utf8')).scripts.build).toBe(
+			'tevm generate contract --force',
+		)
 
 		const compile = expectOk(runCli(['compile', '--json'], project, sessions), 'compile')
 		expect(compile.artifacts).toContain('artifacts/Counter.json')

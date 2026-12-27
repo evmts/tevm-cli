@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,6 +47,26 @@ describe('verbose generation in the built CLI', () => {
 			error: { message: expect.stringContaining('No files found') },
 		})
 		expect(r.stderr).toContain('Generating types')
+	}, 75000)
+	it('returns a failure status in human mode for a missing contract', () => {
+		const r = generate('Absent', false)
+		expect(r.status).toBe(1)
+		expect(r.stdout).toContain('No files found')
+	}, 75000)
+	it('checks flat outputs for collisions before overwriting even with --force', () => {
+		mkdirSync(join(cwd, 'src', 'nested'))
+		writeFileSync(join(cwd, 'src', 'nested', 'Counter.sol'), 'contract Counter {}')
+		mkdirSync(join(cwd, 'out'))
+		const target = join(cwd, 'out', 'Counter.sol.ts')
+		writeFileSync(target, 'preserve this')
+		const r = generate('Counter', true, '--output', 'out')
+		expect(r.status).toBe(1)
+		expect(JSON.parse(r.stdout)).toMatchObject({
+			ok: false,
+			command: 'generate',
+			error: { message: expect.stringContaining('Output path collision') },
+		})
+		expect(readFileSync(target, 'utf8')).toBe('preserve this')
 	}, 75000)
 	it('retains human progress when JSON mode is disabled', () => {
 		const r = generate('Counter', true, '--verbose', '--no-json')

@@ -110,6 +110,14 @@ Run `tevm --help` or `tevm <command> --help` for full option lists:
 - **Blocks, txs & ENS**: `get-block`, `get-block-number`, `get-chain-id`, `get-gas-price`, `estimate-gas`, `estimate-fees-per-gas`, `get-transaction`, `get-ens-address`, `get-ens-name`, `get-ens-text`
 - **Filters & project tooling**: `create-block-filter`, `create-event-filter`, `create-contract-event-filter`, `create`, `compile`, `generate`, `tsc`
 
+With `create-event-filter`, an address alone selects all logs at that address.
+Pass `--abi` to select the events in a JSON ABI or ABI file. Use `--event-name`
+to select one event before supplying indexed values with `--args`.
+
+`generate` exits with status 1 when a file fails, including when the output already
+exists. Use `--force` to regenerate existing files. When using `--output`, give
+your source files unique names, ignoring case, to avoid output collisions.
+
 ### Selected `call` Options
 
 - `--to <address>`: Contract address to call

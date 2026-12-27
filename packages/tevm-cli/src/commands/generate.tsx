@@ -114,13 +114,18 @@ export default function Generate({ args, options }: Props) {
 	const [type, name] = args
 	const [isGenerating, setIsGenerating] = useState(true)
 	const [currentTask, setCurrentTask] = useState<string>('')
-	const [result, setResult] = useState<{
+	const [result, setGenerationResult] = useState<{
 		success: boolean
 		files: string[]
 		errors: string[]
 	}>({ success: false, files: [], errors: [] })
 
 	useEffect(() => {
+		const setResult = (next: typeof result) => {
+			if (!next.success) process.exitCode = 1
+			setGenerationResult(next)
+		}
+
 		const generateTypes = async () => {
 			setIsGenerating(true)
 
@@ -188,6 +193,17 @@ export default function Generate({ args, options }: Props) {
 
 				if (files.length === 0) {
 					throw new Error(`No files found matching the provided patterns${name ? ` and name "${name}"` : ''}`)
+				}
+
+				// Check the entire flat output before writing, even with --force.
+				if (options.output) {
+					const sources = new Map<string, string>()
+					for (const file of files) {
+						const key = path.basename(file).toLowerCase()
+						const previous = sources.get(key)
+						if (previous !== undefined) throw new Error(`Output path collision: ${previous} and ${file}`)
+						sources.set(key, file)
+					}
 				}
 
 				setCurrentTask(`Found ${files.length} files. Starting type generation...`)

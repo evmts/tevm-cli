@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import { contractEventFilterParams } from '../utils/event-filter.js'
 
 // Add command description for help output
 export const description =
@@ -117,32 +117,6 @@ type Props = {
 	options: z.infer<typeof options>
 }
 
-// ERC20 Transfer Event ABI as a default
-const DEFAULT_EVENT_ABI = [
-	{
-		anonymous: false,
-		inputs: [
-			{
-				indexed: true,
-				name: 'from',
-				type: 'address',
-			},
-			{
-				indexed: true,
-				name: 'to',
-				type: 'address',
-			},
-			{
-				indexed: false,
-				name: 'value',
-				type: 'uint256',
-			},
-		],
-		name: 'Transfer',
-		type: 'event',
-	},
-]
-
 // COMPREHENSIVE DEFAULTS
 const defaultValues: Record<string, any> = {
 	address: '0x0000000000000000000000000000000000000000',
@@ -153,48 +127,6 @@ const defaultValues: Record<string, any> = {
 	rpc: 'http://localhost:8545',
 }
 
-// Helper function to parse ABI
-const parseAbi = (abiString?: string): any[] => {
-	if (!abiString) return DEFAULT_EVENT_ABI
-	try {
-		return JSON.parse(abiString.trim().startsWith('[') ? abiString : readFileSync(abiString, 'utf8'))
-	} catch (_e) {
-		console.warn('Warning: ABI is not valid JSON, using default ERC20 Transfer Event ABI')
-		return DEFAULT_EVENT_ABI
-	}
-}
-
-// Helper function to parse args
-const parseArgs = (argsString?: string): any[] => {
-	if (!argsString) return []
-	try {
-		return JSON.parse(argsString)
-	} catch (_e) {
-		console.warn('Warning: Args is not valid JSON, using empty array')
-		return []
-	}
-}
-
-// Helper function to parse block identifiers
-const parseBlockIdentifier = (blockId?: string): string | bigint | undefined => {
-	if (!blockId) return undefined
-	if (
-		blockId === 'latest' ||
-		blockId === 'earliest' ||
-		blockId === 'pending' ||
-		blockId === 'safe' ||
-		blockId === 'finalized'
-	) {
-		return blockId
-	}
-	try {
-		return BigInt(blockId)
-	} catch (_e) {
-		console.warn(`Could not parse block identifier "${blockId}", using undefined`)
-		return undefined
-	}
-}
-
 export default function CreateContractEventFilter({ options }: Props) {
 	// Use the action hook
 	const actionResult = useAction({
@@ -203,36 +135,7 @@ export default function CreateContractEventFilter({ options }: Props) {
 		defaultValues,
 		optionDescriptions,
 
-		// Create params
-		createParams: (enhancedOptions: Record<string, any>) => {
-			const params: Record<string, any> = {
-				abi: parseAbi(enhancedOptions['abi']),
-			}
-
-			// Add optional parameters
-			if (enhancedOptions['address']) {
-				params['address'] = enhancedOptions['address']
-			}
-
-			if (enhancedOptions['eventName']) {
-				params['eventName'] = enhancedOptions['eventName']
-			}
-
-			if (enhancedOptions['args']) {
-				params['args'] = parseArgs(enhancedOptions['args'])
-			}
-
-			// Add block range if specified
-			if (enhancedOptions['fromBlock']) {
-				params['fromBlock'] = parseBlockIdentifier(enhancedOptions['fromBlock'])
-			}
-
-			if (enhancedOptions['toBlock']) {
-				params['toBlock'] = parseBlockIdentifier(enhancedOptions['toBlock'])
-			}
-
-			return params
-		},
+		createParams: contractEventFilterParams,
 
 		// Execute the action
 		executeAction: async (client: any, params: any): Promise<any> => {
