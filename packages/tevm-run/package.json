@@ -16,14 +16,14 @@
 		"./package.json": "./package.json",
 		".": {
 			"import": {
-				"types": "./src/index.js",
+				"types": "./index.d.ts",
 				"default": "./src/index.js"
 			}
 		}
 	},
 	"main": "src/index.js",
 	"module": "src/index.js",
-	"types": "src/index.js",
+	"types": "index.d.ts",
 	"bin": {
 		"tevm-run": "src/tevm-run.js"
 	},
@@ -31,6 +31,7 @@
 		"src",
 		"!src/**/*.spec.ts",
 		"bunfig.toml",
+		"index.d.ts",
 		"plugins.js"
 	],
 	"publishConfig": {
@@ -46,7 +47,7 @@
 		"test": "bun test",
 		"test:coverage": "bun test --coverage",
 		"test:run": "bun test",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc -p test",
 		"bench": "vitest bench --run",
 		"test:fuzz": "FUZZ_RUNS=5000 bun test src/parseArgs.fuzz.spec.ts"
 	},

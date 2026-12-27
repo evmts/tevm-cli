@@ -94,8 +94,15 @@ appears in the terminal.
 bun "$TEVM_RUNNER" ./script.ts --network optimism
 ```
 
-The package also exports `run`, `runArgs`, `parseArgs`, `resolveConfigPath`,
-`configPath`, and `argsSchema` for programmatic use.
+For a filename starting with a dash, use an explicit path such as
+`bun "$TEVM_RUNNER" ./-file.ts --flag`. Bun consumes the first `--`
+before the runner sees it.
+
+The package includes TypeScript declarations for `run`, `runArgs`, `parseArgs`,
+`resolveConfigPath`, `configPath`, `pluginsPath`, and `argsSchema`.
+You can pass a dash-prefixed filename directly to `run(['-file.ts', '--flag'])`.
+The temporary file from `resolveConfigPath()` is shared within one process.
+Resolve it again in each new process because the runner removes it on exit.
 
 ## Documentation
 

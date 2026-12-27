@@ -29,7 +29,7 @@ The checker inventories production modules that directly use filesystem, process
 | `packages/tevm-cli/src/utils/server.ts` | `1f7e704518ff71559804b86843ba2e76d541db08a98f8aa5f744d2b908195a4a` | [ARG] The HTTP handler bounds request body size before JSON parsing. |
 | `packages/tevm-cli/src/utils/session.ts` | `b8acf39b5a4b08a0cc1509d5669e6ce5cb2944513969d0cc4e2eb8b812369141` | [TEST] session.spec.ts exercises name validation, persistence and state normalization. |
 | `packages/tevm-cli/src/utils/templates.js` | `940d116152974a9bc4ecb62adb2a45a0fec13083f1567f3772dbb2d1ec534c4e` | [TEST] templates.spec.ts checks quoted RPC endpoints and script parameters. |
-| `packages/tevm-run/src/configPath.js` | `752923358df4c3c17ba6e7d349983df5d53ef9105a93bc996b0cace04eeaadec` | [TEST] configPath.spec.ts checks config caching and absolute preload resolution. |
+| `packages/tevm-run/src/configPath.js` | `77ca41d2245a08890ec44f112990c965856b6026fdbfab653fc77347d8f16437` | [TEST] configPath.spec.ts checks caching and absolute preload resolution. tevm-run.spec.ts checks cleanup on success and failure. |
 | `packages/tevm-run/src/run.js` | `e58277730615eb65925db30a780e492349160d90eb212bdb415c447abee6ff15` | [TEST] run.spec.ts checks argument forwarding and rejection with the child status. |
 | `packages/tevm-run/src/tevm-run.js` | `fc626bff219f80d09a53ad0939c28ae71a470941a025da6cc32ca1f3216d95e3` | [TEST] tevm-run.spec.ts checks process exit status for failed scripts. |
 | `packages/tevm-cli/src/state/Store.ts` | `0cdef29ad78fda219ae5f899eb0b7daac72ac59d37ca31b05de7361dd82b079f` | [ARG] Navigation updates use Zustand setters and clamp backward movement at step zero. |

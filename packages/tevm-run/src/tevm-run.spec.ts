@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,8 +11,13 @@ const sourceDirectory = dirname(fileURLToPath(import.meta.url))
 const packageDirectory = dirname(sourceDirectory)
 const binary = join(sourceDirectory, 'tevm-run.js')
 
-async function tevmRun(args: string[], cwd = packageDirectory) {
-	const proc = Bun.spawn(['bun', binary, ...args], { cwd, env: { ...process.env }, stdout: 'pipe', stderr: 'pipe' })
+async function tevmRun(args: string[], cwd = packageDirectory, env: Record<string, string> = {}) {
+	const proc = Bun.spawn(['bun', binary, ...args], {
+		cwd,
+		env: { ...process.env, ...env },
+		stdout: 'pipe',
+		stderr: 'pipe',
+	})
 	// Compiling the Solidity fixture can take tens of seconds from a cold
 	// dependency/compiler cache, especially on shared CI runners.
 	const timeoutId = setTimeout(() => proc.kill(), processTimeout)
@@ -38,6 +43,33 @@ describe('tevm-run binary', () => {
 	afterAll(() => {
 		for (const directory of directories) rmSync(directory, { recursive: true, force: true })
 	})
+
+	it(
+		'runs a dash-prefixed filename after the argument separator',
+		async () => {
+			const cwd = temporaryDirectory()
+			writeFileSync(join(cwd, '-file.ts'), 'console.log(JSON.stringify(process.argv.slice(2)))')
+			// Bun consumes the first separator. The second reaches tevm-run.
+			const { exitCode, stdout, stderr } = await tevmRun(['--', '--', '-file.ts', '--flag'], cwd)
+			expect(exitCode, stderr).toBe(0)
+			expect(stdout).toEndWith('["--flag"]\n')
+		},
+		processTimeout + 5_000,
+	)
+
+	it.each([
+		['./example/vanilla.ts', 0],
+		['./example/fail.ts', 1],
+	] as const)(
+		'cleans up the temporary config after %s',
+		async (script, expected) => {
+			const temp = temporaryDirectory()
+			const { exitCode, stderr } = await tevmRun([script], packageDirectory, { TMPDIR: temp, TMP: temp, TEMP: temp })
+			expect(exitCode, stderr).toBe(expected)
+			expect(readdirSync(temp).filter((name) => name.startsWith('tevm-run-'))).toEqual([])
+		},
+		processTimeout + 5_000,
+	)
 
 	it(
 		'runs a script that imports Solidity and logs only the script path',

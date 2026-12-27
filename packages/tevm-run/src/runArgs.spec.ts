@@ -14,4 +14,10 @@ describe(runArgs.name, () => {
 			'--flag',
 		])
 	})
+
+	it('keeps dash-prefixed paths separate from Bun options and preserves stdin', () => {
+		expect(runArgs('-file.ts', ['--flag']).slice(-2)).toEqual(['./-file.ts', '--flag'])
+		expect(runArgs('--help', []).at(-1)).toBe('./--help')
+		expect(runArgs('-', []).at(-1)).toBe('-')
+	})
 })

@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -46,7 +46,7 @@ let cachedRuntimeConfigPath
  * directory with {@link pluginsPath} spelled out in full, which behaves identically from
  * any working directory.
  *
- * The file is generated once per process and reused.
+ * The file is reused for the lifetime of the process and cleaned up on normal exit.
  *
  * @returns {string} Absolute path to a usable `bunfig.toml`.
  * @throws {Error} If the temporary config cannot be created, for example when `TMPDIR` is not writable.
@@ -64,6 +64,14 @@ export const resolveConfigPath = () => {
 	}
 	const directory = mkdtempSync(join(tmpdir(), 'tevm-run-'))
 	const runtimeConfigPath = join(directory, 'bunfig.toml')
+	process.once('exit', () => {
+		try {
+			rmSync(runtimeConfigPath, { force: true })
+			rmdirSync(directory)
+		} catch {
+			// Only remove our own file. A cleanup failure must not change the script's exit status.
+		}
+	})
 	const preload = JSON.stringify(pluginsPath)
 	writeFileSync(
 		runtimeConfigPath,
