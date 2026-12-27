@@ -39,6 +39,26 @@ export TEVM_RUNNER="$PWD/packages/tevm-run/src/tevm-run.js"
 
 The included example reads `20n` from `SimpleContract.get()`.
 
+## Test the packed CLI outside the workspace
+
+After building the checkout, run these commands from the repository root.
+The isolated npm project uses the versions from the workspace lockfile.
+With `@tevm/evm@1.0.0-next.148`, a fresh install can select
+`@ethereumjs/evm@10.2.0`, which no longer exports `EOFContainer`. That stops
+the CLI before even `--help` can run.
+
+```sh
+consumer=$(mktemp -d)
+archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer")
+(
+  cd "$consumer" || exit 1
+  npm init -y
+  npm install --ignore-scripts --save-exact "./$archive" @ethereumjs/evm@10.1.2 @ethereumjs/vm@10.1.2 viem@2.46.0
+  ./node_modules/.bin/tevm --version
+  TEVM_SESSION_DIR="$consumer/sessions" ./node_modules/.bin/tevm session local --local --json
+)
+```
+
 ## Development
 
 This workspace uses Node 26 and pnpm 12.
