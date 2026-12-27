@@ -171,7 +171,7 @@ export async function initializeServer({
 	forkBlockNumber: string
 	loggingLevel: string
 	verbose: boolean
-}): Promise<{ client: MemoryClient; server: HttpServer }> {
+}): Promise<{ client: MemoryClient; server: HttpServer; chainId: string }> {
 	const chains: Record<number, any> = {
 		[base.id]: base,
 		[mainnet.id]: mainnet,
@@ -193,7 +193,7 @@ export async function initializeServer({
 		[scroll.id]: scroll,
 	}
 
-	const chain = chains[parseInt(chainId, 10)]
+	const chain = /^\d+$/.test(chainId) ? chains[Number(chainId)] : undefined
 
 	if (!chain) {
 		throw new Error(
@@ -241,5 +241,5 @@ export async function initializeServer({
 	})
 
 	// Return the client and server for use by action components
-	return { client, server }
+	return { client, server, chainId: String(chain.id) }
 }

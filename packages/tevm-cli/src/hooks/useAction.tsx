@@ -106,6 +106,7 @@ export function useAction<TParams, TResult>({
 	// Interactive editor query - only runs when run flag is false
 	const {
 		data: interactiveResult,
+		isSuccess: interactiveSucceeded,
 		isLoading: isInteractiveLoading,
 		error: interactiveError,
 	} = useQuery({
@@ -159,7 +160,12 @@ export function useAction<TParams, TResult>({
 	})
 
 	// Direct action execution query - only runs when run flag is true
-	const { isLoading: isActionLoading, data: actionOutcome } = useQuery({
+	const {
+		isLoading: isActionLoading,
+		isSuccess: actionSucceeded,
+		data: actionOutcome,
+		error: actionError,
+	} = useQuery({
 		queryKey: [actionName, JSON_BIG.stringify(baseOptions)],
 		queryFn: async () => {
 			try {
@@ -228,7 +234,8 @@ export function useAction<TParams, TResult>({
 						state: state as unknown as Record<string, unknown>,
 					})
 				}
-				return { result: (actionResult === undefined ? {} : actionResult) as TResult }
+				// React Query requires defined data, even for a void action.
+				return { result: actionResult }
 			} catch (error) {
 				const normalizedError =
 					error instanceof Error
@@ -236,14 +243,12 @@ export function useAction<TParams, TResult>({
 						: new Error(
 								error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error),
 							)
-				return { error: normalizedError }
+				throw normalizedError
 			}
 		},
 		enabled: runDirectly,
 		retry: false,
 	})
-	const result = actionOutcome?.result
-	const actionError = actionOutcome?.error ?? null
 
 	// Cleanup on unmount
 	React.useEffect(() => {
@@ -255,20 +260,24 @@ export function useAction<TParams, TResult>({
 	}, [])
 
 	// Determine the final result based on either interactive or direct execution
-	const finalResult = interactiveResult ?? result
+	const succeeded = runDirectly ? actionSucceeded : interactiveSucceeded
 	const commandName = actionName
 		.replace(/^tevm/, '')
 		.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
 		.replace(/^-/, '')
 		.toLowerCase()
 	const sessionName = typeof baseOptions['session'] === 'string' ? baseOptions['session'] : undefined
-	const formattedResult =
-		finalResult === undefined || finalResult === null
-			? undefined
-			: baseOptions['json'] === true
+	let formattedResult: string | undefined
+	if (succeeded) {
+		const result = runDirectly ? actionOutcome?.result : interactiveResult
+		// Void actions have historically printed an empty object. Preserve explicit nulls.
+		const finalResult = result === undefined ? {} : result
+		formattedResult =
+			baseOptions['json'] === true
 				? formatJsonSuccess(commandName, finalResult, sessionName)
 				: formatHumanResult(commandName, finalResult, baseOptions)
-	const error = interactiveError ?? actionError
+	}
+	const error = runDirectly ? actionError : interactiveError
 	const formattedError =
 		error && baseOptions['json'] === true ? formatJsonFailure(commandName, error, sessionName) : undefined
 
@@ -298,8 +307,8 @@ export function useAction<TParams, TResult>({
 		isInstallingDeps: isInteractiveLoading && !editorActive,
 
 		// Errors
-		interactiveError: interactiveError as Error | null,
-		actionError: actionError as Error | null,
+		interactiveError: runDirectly ? null : interactiveError,
+		actionError: runDirectly ? actionError : null,
 		formattedError,
 		actionName: commandName,
 

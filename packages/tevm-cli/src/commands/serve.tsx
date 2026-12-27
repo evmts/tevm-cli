@@ -118,7 +118,7 @@ export default function Serve({ options }: Props) {
 	]
 
 	// Use React Query to start and manage the server
-	const { data, isLoading, isError, error } = useQuery({
+	const { data, isPending, isError, error } = useQuery({
 		queryKey: ['server', options],
 		queryFn: async () => {
 			return initializeServer({
@@ -187,7 +187,7 @@ export default function Serve({ options }: Props) {
 	)
 
 	// Display loading state while server is starting
-	if (isLoading) {
+	if (isPending) {
 		if (json) {
 			return null
 		}
@@ -221,7 +221,7 @@ export default function Serve({ options }: Props) {
 				write={writeResponse}
 				value={formatJsonSuccess('serve', {
 					rpcUrl,
-					chainId: options.chainId,
+					chainId: data.chainId,
 					fork: options.fork ?? null,
 				})}
 				exitOnWrite={false}
@@ -234,13 +234,7 @@ export default function Serve({ options }: Props) {
 		// Home tab content - server info
 		if (activeTab === 0) {
 			return (
-				<HomeTab
-					host={options.host}
-					port={port}
-					chainId={options.chainId}
-					fork={options.fork}
-					verbose={options.verbose}
-				/>
+				<HomeTab host={options.host} port={port} chainId={data.chainId} fork={options.fork} verbose={options.verbose} />
 			)
 		}
 

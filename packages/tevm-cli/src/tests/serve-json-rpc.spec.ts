@@ -305,8 +305,11 @@ describe('tevm serve output streams', { timeout: 60_000 }, () => {
 describe('serve startup', { timeout: 60_000 }, () => {
 	const args = (port: number) => [cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--json']
 	const env = { ...process.env, TEVM_JSON: 'false', TEVM_SESSION: '' }
-	it('reports an address that accepts calls when the OS chooses the port', async () => {
-		const server = spawn(process.execPath, args(0), { env, stdio: ['ignore', 'pipe', 'pipe'] })
+	it('reports the bound port and canonical decimal chain ID', async () => {
+		const server = spawn(process.execPath, [...args(0), '--chain-id', '00900'], {
+			env,
+			stdio: ['ignore', 'pipe', 'pipe'],
+		})
 		let stdout = ''
 		server.stdout.on('data', (chunk) => {
 			stdout += chunk
@@ -314,7 +317,9 @@ describe('serve startup', { timeout: 60_000 }, () => {
 		const closed = new Promise((resolve) => server.once('close', resolve))
 		try {
 			await expect.poll(() => stdout, { timeout: 30_000 }).toMatch(/"rpcUrl":\s*"http:[^"]+"/)
-			const endpoint = new URL(JSON.parse(stdout).result.rpcUrl)
+			const { result } = JSON.parse(stdout)
+			expect(result.chainId).toBe('900')
+			const endpoint = new URL(result.rpcUrl)
 			expect(endpoint.hostname).toBe('127.0.0.1')
 			expect(Number(endpoint.port)).toBeGreaterThan(0)
 			const response = await fetch(endpoint, {
@@ -327,6 +332,24 @@ describe('serve startup', { timeout: 60_000 }, () => {
 			server.kill('SIGKILL')
 			await closed
 		}
+	})
+	it.each(['900abc', '900.5', '9e2', '0x384'])('rejects a non-decimal chain ID %s', async (id) => {
+		const server = spawn(process.execPath, [...args(0), '--chain-id', id], {
+			env,
+			stdio: ['ignore', 'pipe', 'ignore'],
+			timeout: 30_000,
+			killSignal: 'SIGKILL',
+		})
+		let stdout = ''
+		server.stdout.on('data', (chunk) => {
+			stdout += chunk
+		})
+		expect(await new Promise((resolve) => server.once('close', resolve))).toBe(1)
+		expect(JSON.parse(stdout)).toMatchObject({
+			ok: false,
+			command: 'serve',
+			error: { message: expect.stringContaining(`Unknown chain id: ${id}`) },
+		})
 	})
 	it('reports an occupied port as one JSON failure and exits', async () => {
 		const listener = createServer()
