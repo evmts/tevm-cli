@@ -87,7 +87,7 @@ export const options = zod.object({
 		.optional()
 		.describe(
 			option({
-				description: 'Browser origin allowed to call the server, or * for any origin',
+				description: 'Browser origin allowed to read replies, or * for any origin',
 			}),
 		),
 })

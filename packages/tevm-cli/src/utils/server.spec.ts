@@ -100,7 +100,7 @@ describe('JSON-RPC server cross-origin access', () => {
 		expect(await malformed.json()).toMatchObject({ error: { code: -32700 } })
 	})
 
-	it('keeps every other origin blocked', async () => {
+	it('keeps every other origin from reading replies', async () => {
 		const url = await startServer(appOrigin)
 		expect(browserWouldPost(await preflight(url, otherOrigin), otherOrigin)).toBe(false)
 		expect(pageCanRead(await post(url, otherOrigin, chainIdRequest), otherOrigin)).toBe(false)
@@ -143,6 +143,9 @@ describe('parseAllowedOrigin', () => {
 		'http://localhost:3000?x=1',
 		'http://user@localhost:3000',
 		'http://localhost:3000,http://localhost:4000',
+		'http://a.example,b.example',
+		'http://*.example.com',
+		'http://*',
 		'http://localhost:3000\r\nx-injected: 1',
 		'file:///index.html',
 	])('rejects %j', (value) => {

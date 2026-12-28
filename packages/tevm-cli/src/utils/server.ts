@@ -182,7 +182,8 @@ export function parseAllowedOrigin(value: string): string {
 	}
 	const url = URL.canParse(value) ? new URL(value) : undefined
 	// A bare origin serializes to itself plus a slash; a path, query or credentials would add more.
-	if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`) {
+	// URL allows * and , in a host, but no browser origin matches a pattern or a list.
+	if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/` || /[*,]/.test(url.host)) {
 		throw new Error(`Invalid --allow-origin "${value}"; expected * or one origin such as http://localhost:3000`)
 	}
 	return url.origin
