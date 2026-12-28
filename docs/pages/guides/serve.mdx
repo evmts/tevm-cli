@@ -95,11 +95,12 @@ need it.
 
 :::warning
 The flag controls who can read replies, not who can send requests. While `tevm serve`
-runs, with or without the flag, any website open in your browser can send it a request
-that it carries out, such as `tevm_setAccount`. The website can't read the reply unless
-you allow its origin. With `--allow-origin '*'`, every website can read replies too,
-including data from a private RPC URL you fork through. Name your frontend's origin
-instead, and stop the server when you finish.
+runs, with or without the flag, any website open in your browser may be able to send it a
+request that it carries out, such as `tevm_setAccount`. The browser hides the reply unless
+you allow the website's origin. That isn't a security boundary: a website can point its
+own domain at your machine and read replies as the same origin. With `--allow-origin '*'`,
+every website can read replies directly, including data from a private RPC URL you fork
+through. Name your frontend's origin instead, and stop the server when you finish.
 :::
 
 ## Talk to it with viem

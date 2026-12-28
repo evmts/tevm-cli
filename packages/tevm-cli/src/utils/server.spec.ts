@@ -131,6 +131,9 @@ describe('parseAllowedOrigin', () => {
 		['http://localhost:3000/', 'http://localhost:3000'],
 		['HTTPS://App.Example:443', 'https://app.example'],
 		['http://[::1]:5173', 'http://[::1]:5173'],
+		['http://127.0.0.1:3000', 'http://127.0.0.1:3000'],
+		['http://my_app.local-dev.example', 'http://my_app.local-dev.example'],
+		['https://münchen.example', 'https://xn--mnchen-3ya.example'],
 	])('reduces %s to the origin a browser sends', (value, expected) => {
 		expect(parseAllowedOrigin(value)).toBe(expected)
 	})
@@ -146,6 +149,9 @@ describe('parseAllowedOrigin', () => {
 		'http://a.example,b.example',
 		'http://*.example.com',
 		'http://*',
+		'http://.example.com',
+		'http://a.example;b.example',
+		'http://$ORIGIN',
 		'http://localhost:3000\r\nx-injected: 1',
 		'file:///index.html',
 	])('rejects %j', (value) => {

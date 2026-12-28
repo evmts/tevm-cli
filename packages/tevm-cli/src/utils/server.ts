@@ -167,6 +167,9 @@ const parseForkBlock = (forkBlockNumber: string): bigint | BlockTag => {
 	}
 }
 
+/** A host name or address. `URL` also accepts patterns, lists and unexpanded variables, which match no browser origin. */
+const HOST = /^(\[[\da-f:.]+\]|[\w-]+(\.[\w-]+)*\.?)$/i
+
 /**
  * Validate an `--allow-origin` value and reduce it to the exact origin a browser sends.
  *
@@ -182,8 +185,12 @@ export function parseAllowedOrigin(value: string): string {
 	}
 	const url = URL.canParse(value) ? new URL(value) : undefined
 	// A bare origin serializes to itself plus a slash; a path, query or credentials would add more.
-	// URL allows * and , in a host, but no browser origin matches a pattern or a list.
-	if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/` || /[*,]/.test(url.host)) {
+	if (
+		!url ||
+		!['http:', 'https:'].includes(url.protocol) ||
+		url.href !== `${url.origin}/` ||
+		!HOST.test(url.hostname)
+	) {
 		throw new Error(`Invalid --allow-origin "${value}"; expected * or one origin such as http://localhost:3000`)
 	}
 	return url.origin
