@@ -136,6 +136,8 @@ MIT
 
 ## Tested behavior
 
+The fuzz runner rejects trial counts outside the safe integer range. For example, `node scripts/fuzz.mjs --trials 9007199254740993` exits with status 1 and reports the original value even before you build the CLI.
+
 The [tooling tests](scripts/tooling.test.mjs) run the benchmark reporter and check that each workload includes its interquartile range. They also check that fuzz seeds cover the unsigned 32-bit range and that a dropped argument fails the fuzz run.
 
 Run from the repository root.
