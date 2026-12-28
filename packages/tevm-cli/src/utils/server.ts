@@ -89,8 +89,20 @@ const handleJsonRpcRequest = async (client: MemoryClient, request: JsonRpcReques
 	}
 }
 
-const createJsonRpcServer = (client: MemoryClient) =>
+const createJsonRpcServer = (client: MemoryClient, allowedOrigin?: string) =>
 	createHttpServer(async (request, response) => {
+		if (allowedOrigin !== undefined) {
+			// Set before any reply is written so pages can read error responses too.
+			response.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+			if (request.method === 'OPTIONS') {
+				response.writeHead(204, {
+					'Access-Control-Allow-Headers': 'Content-Type',
+					'Access-Control-Allow-Methods': 'POST',
+				})
+				response.end()
+				return
+			}
+		}
 		if (request.method !== 'POST') {
 			response.writeHead(405, { Allow: 'POST' })
 			response.end()
@@ -155,6 +167,35 @@ const parseForkBlock = (forkBlockNumber: string): bigint | BlockTag => {
 	}
 }
 
+/** A host name or address. `URL` also accepts patterns, lists and unexpanded variables, which match no browser origin. */
+const HOST = /^(\[[\da-f:.]+\]|[\w-]+(\.[\w-]+)*\.?)$/i
+
+/**
+ * Validate an `--allow-origin` value and reduce it to the exact origin a browser sends.
+ *
+ * @example
+ * ```ts
+ * parseAllowedOrigin('http://localhost:3000/')
+ * // 'http://localhost:3000'
+ * ```
+ */
+export function parseAllowedOrigin(value: string): string {
+	if (value === '*') {
+		return value
+	}
+	const url = URL.canParse(value) ? new URL(value) : undefined
+	// A bare origin serializes to itself plus a slash; a path, query or credentials would add more.
+	if (
+		!url ||
+		!['http:', 'https:'].includes(url.protocol) ||
+		url.href !== `${url.origin}/` ||
+		!HOST.test(url.hostname)
+	) {
+		throw new Error(`Invalid --allow-origin "${value}"; expected * or one origin such as http://localhost:3000`)
+	}
+	return url.origin
+}
+
 export async function initializeServer({
 	port,
 	host,
@@ -164,6 +205,7 @@ export async function initializeServer({
 	fork,
 	forkBlockNumber,
 	loggingLevel,
+	allowOrigin,
 }: {
 	port: number
 	host: string
@@ -173,7 +215,9 @@ export async function initializeServer({
 	loggingLevel: string
 	verbose: boolean
 	json?: boolean
+	allowOrigin?: string
 }): Promise<{ client: MemoryClient; server: HttpServer; chainId: string }> {
+	const allowedOrigin = allowOrigin === undefined ? undefined : parseAllowedOrigin(allowOrigin)
 	const chains: Record<number, any> = {
 		[base.id]: base,
 		[mainnet.id]: mainnet,
@@ -221,7 +265,7 @@ export async function initializeServer({
 	}
 
 	// Create and start the server
-	const server = createJsonRpcServer(client)
+	const server = createJsonRpcServer(client, allowedOrigin)
 
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject)

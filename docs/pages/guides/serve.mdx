@@ -37,6 +37,7 @@ tevm serve \
 | `--fork-block-number <string>` | `latest` | Fork block: a decimal number or a block tag. |
 | `--logging-level <string>` | `info` | Node logging level. |
 | `--verbose` | `false` | Show a diagnostic summary for each RPC call. |
+| `--allow-origin <origin>` | none | Browser origin allowed to read replies, or `*` for any. See [Call it from a frontend](#call-it-from-a-frontend). |
 
 With `--json` or `TEVM_JSON=true`, stdout contains one JSON response with the server URL
 or a startup error. The server writes logs to stderr, including messages enabled by
@@ -75,6 +76,31 @@ against the node.
 `--host 0.0.0.0` exposes an unauthenticated node with `tevm_setAccount` and friends
 enabled to your whole network. Keep it on `localhost` unless you know exactly who can
 reach the port.
+:::
+
+## Call it from a frontend
+
+A browser stops a page from reading replies from a server on another origin, and another
+port on `localhost` counts as another origin. Name the origin your frontend runs on to
+allow it:
+
+```bash
+tevm serve --port 8545 --allow-origin http://localhost:3000
+```
+
+Use the scheme, host and port exactly as they appear in the address bar:
+`http://localhost:3000` and `http://127.0.0.1:3000` are different origins. The flag takes
+one origin, or `*` for any. Scripts, test runners and other tools outside a browser do not
+need it.
+
+:::warning
+The flag controls who can read replies, not who can send requests. While `tevm serve`
+runs, with or without the flag, any website open in your browser may be able to send it a
+request that it carries out, such as `tevm_setAccount`. The browser hides the reply unless
+you allow the website's origin. That isn't a security boundary: a website can point its
+own domain at your machine and read replies as the same origin. With `--allow-origin '*'`,
+every website can read replies directly, including data from a private RPC URL you fork
+through. Name your frontend's origin instead, and stop the server when you finish.
 :::
 
 ## Talk to it with viem
