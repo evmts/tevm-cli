@@ -29,20 +29,8 @@ Options:
 	process.exit(0)
 }
 
-// The shared readIntFlag accepts positive counts. Seeds also allow zero and must fit a u32.
-function readSeed(fallback) {
-	const idx = process.argv.indexOf('--seed')
-	if (idx === -1) return fallback
-	const value = process.argv[idx + 1]
-	const seed = Number(value)
-	if (!value?.trim() || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
-		throw new Error(`Invalid --seed value: ${String(value)}`)
-	}
-	return seed
-}
-
 const TRIALS = readIntFlag('--trials', 750)
-const SEED = readSeed(0x7e7c1101)
+const SEED = readIntFlag('--seed', 0x7e7c1101)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const distGlobalOpts = resolve(ROOT, 'packages/tevm-cli/dist/utils/global-options.js')

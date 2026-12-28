@@ -64,3 +64,12 @@ test('fuzz seeds cover the full unsigned 32-bit range without wrapping', () => {
 		assert.match(result.stderr, /Invalid --seed value/)
 	}
 })
+
+test('rejects rounded trial counts before requiring the built CLI', () => {
+	const result = spawnSync(process.execPath, ['scripts/fuzz.mjs', '--trials', '9007199254740993'], {
+		encoding: 'utf8',
+		timeout: 5000,
+	})
+	assert.equal(result.status, 1)
+	assert.match(result.stderr, /Invalid --trials value: 9007199254740993/)
+})
