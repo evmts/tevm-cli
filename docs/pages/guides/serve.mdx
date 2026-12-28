@@ -36,7 +36,7 @@ tevm serve \
 | `--chain-id <string>` | `900` | Known decimal chain ID. Leading zeros are accepted and omitted from the reported ID. |
 | `--fork-block-number <string>` | `latest` | Fork block: a decimal number or a block tag. |
 | `--logging-level <string>` | `info` | Node logging level. |
-| `--verbose` | `false` | Log every JSON-RPC request and response. |
+| `--verbose` | `false` | Show a diagnostic summary for each RPC call. |
 
 With `--json` or `TEVM_JSON=true`, stdout contains one JSON response with the server URL
 or a startup error. The server writes logs to stderr, including messages enabled by
@@ -45,6 +45,19 @@ or a startup error. The server writes logs to stderr, including messages enabled
 ```bash
 tevm serve --json --logging-level debug >server.json 2>server.log
 ```
+
+Use `tevm serve --verbose --json` to get one JSON line on stderr per completed RPC call.
+For example, the `eth_blockNumber` request in the curl example below produces a line like this:
+
+```json
+{"event":"tevm.rpc","requestId":1,"method":"eth_blockNumber","type":"response","durationMs":0.125}
+```
+
+The Logs tab in interactive `--verbose` mode keeps the latest 100 entries. Match each request
+to its response or error by the server-generated `requestId`, even when calls finish out of order.
+Errors include a numeric RPC `code` (default `-32603`). The summaries omit client IDs, arguments,
+results and error text. Methods outside the built-in list appear as `unknown`. Node logs controlled
+by `--logging-level` are separate and may contain additional details.
 
 Running without `--json` gives you an interactive terminal UI with tabs for `Call`,
 `GetAccount`, `SetAccount`, and a live request log — useful while debugging a frontend

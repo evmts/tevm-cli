@@ -160,6 +160,7 @@ export async function initializeServer({
 	host,
 	chainId,
 	verbose,
+	json = false,
 	fork,
 	forkBlockNumber,
 	loggingLevel,
@@ -171,6 +172,7 @@ export async function initializeServer({
 	forkBlockNumber: string
 	loggingLevel: string
 	verbose: boolean
+	json?: boolean
 }): Promise<{ client: MemoryClient; server: HttpServer; chainId: string }> {
 	const chains: Record<number, any> = {
 		[base.id]: base,
@@ -215,7 +217,7 @@ export async function initializeServer({
 	if (verbose) {
 		// Create a proxy around the request function
 		const originalRequest = client.request
-		client.request = createLoggingRequestProxy(originalRequest, verbose)
+		client.request = createLoggingRequestProxy(originalRequest, verbose, json)
 	}
 
 	// Create and start the server

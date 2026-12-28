@@ -129,6 +129,7 @@ export default function Serve({ options }: Props) {
 				forkBlockNumber: options.forkBlockNumber,
 				loggingLevel: options.loggingLevel,
 				verbose: options.verbose,
+				json,
 			})
 		},
 		retry: false,

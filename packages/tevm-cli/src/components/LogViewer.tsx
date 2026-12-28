@@ -36,7 +36,11 @@ const LogViewer: React.FC<LogViewerProps> = ({ interactive = false }) => {
 								</Text>
 							</Box>
 							<Box paddingLeft={2}>
-								<Text wrap="wrap">{log.content}</Text>
+								<Text>
+									#{log.requestId} {log.method}
+									{log.type !== 'request' && ` · ${log.durationMs} ms`}
+									{log.type === 'error' && ` · RPC code ${log.code}`}
+								</Text>
 							</Box>
 						</Box>
 					))}

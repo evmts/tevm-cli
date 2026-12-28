@@ -261,9 +261,19 @@ describe('tevm serve JSON-RPC protocol', { timeout: 30_000 }, () => {
 })
 
 describe('tevm serve output streams', { timeout: 60_000 }, () => {
-	it.each(['flag', 'environment'])('keeps debug logs off JSON stdout via %s', async (mode) => {
+	it.each(['flag', 'environment'])('keeps debug and verbose logs off JSON stdout via %s', async (mode) => {
 		const port = await freePort()
-		const args = [cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--logging-level', 'debug']
+		const args = [
+			cliPath,
+			'serve',
+			'--host',
+			'127.0.0.1',
+			'--port',
+			String(port),
+			'--logging-level',
+			'debug',
+			'--verbose',
+		]
 		if (mode === 'flag') args.push('--json')
 		const server = spawn(process.execPath, args, {
 			env: { ...process.env, TEVM_JSON: String(mode === 'environment'), TEVM_SESSION: '' },
@@ -299,6 +309,15 @@ describe('tevm serve output streams', { timeout: 60_000 }, () => {
 			.split('\n')
 			.map((line) => JSON.parse(line))
 		expect(logs).toContainEqual(expect.objectContaining({ name: 'TevmClient', level: 20 }))
+		expect(logs.filter((log) => log.event === 'tevm.rpc')).toEqual([
+			{
+				event: 'tevm.rpc',
+				requestId: expect.any(Number),
+				method: 'eth_chainId',
+				type: 'response',
+				durationMs: expect.any(Number),
+			},
+		])
 	})
 })
 
