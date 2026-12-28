@@ -72,9 +72,8 @@ jq -r '.abi' artifacts/Counter.json > Counter.abi.json
 jq -r '.deployedBytecode' artifacts/Counter.json > Counter.bin
 ```
 
-`tevm compile` discovers sources itself; `--watch` recompiles on change, and `--target`
-selects the JS target for generated output (`es2015`, `es2020`, or `esnext`, defaulting to
-`es2020`).
+`tevm compile` discovers sources itself, and `--watch` recompiles on change. `--target` is
+accepted for compatibility but has no effect: compilation writes JSON artifacts, not JavaScript.
 
 ## Level 3: a persistent deployment
 

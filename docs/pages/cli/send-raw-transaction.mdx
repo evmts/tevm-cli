@@ -31,7 +31,7 @@ The command schema in [`packages/tevm-cli/src/commands/action/sendRawTransaction
 
 | Kind | Syntax | Description |
 | --- | --- | --- |
-| Flag | `--serialized-transaction [serialized-transaction]` | The signed serialized transaction (env: TEVM_SERIALIZED_TRANSACTION) |
+| Flag | `--serialized-transaction [serialized-transaction]` | The signed serialized transaction (env: TEVM_SERIALIZED_TRANSACTION). Required with `--run` |
 | Flag | `-r, --run` | Run directly without interactive parameter editing (env: TEVM_RUN) (default: false) |
 | Flag | `--rpc [rpc]` | RPC endpoint (env: TEVM_RPC) |
 | Flag | `--json` | Emit the stable machine-readable JSON envelope (env: TEVM_JSON) (default: false) |

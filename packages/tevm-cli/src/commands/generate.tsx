@@ -169,7 +169,10 @@ export default function Generate({ args, options }: Props) {
 				import('solc'),
 			])
 			const logProgress = process.env['TEVM_JSON'] === 'true' ? console.error : console.log
-			const includePatterns = options.include.split(',')
+			const includePatterns = options.include
+				.split(',')
+				.map((pattern) => pattern.trim())
+				.filter(Boolean)
 			const errors: string[] = []
 			const generatedFiles: string[] = []
 
@@ -184,7 +187,7 @@ export default function Generate({ args, options }: Props) {
 				// Filter files by name if provided
 				if (name) {
 					const namePattern = name.includes('*') ? name : `*${name}*`
-					const nameRegex = new RegExp(namePattern.replace(/\*/g, '.*'))
+					const nameRegex = new RegExp(namePattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*'))
 					files = files.filter((file) => {
 						const fileName = path.basename(file)
 						return nameRegex.test(fileName)
@@ -318,11 +321,17 @@ export default function Generate({ args, options }: Props) {
 		)
 	}
 
+	// A failed run can still have written files, and a retry without --force stops on them.
+	const failures =
+		result.files.length > 0
+			? [...result.errors, `Files written before this failure: ${result.files.join(', ')}`]
+			: result.errors
+
 	if (process.env['TEVM_JSON'] === 'true') {
 		return result.success ? (
 			<RawOutput value={formatJsonSuccess('generate', { files: result.files, warnings: result.errors })} />
 		) : (
-			<RawOutput value={formatJsonFailure('generate', new Error(result.errors.join('\n')))} exitCode={1} />
+			<RawOutput value={formatJsonFailure('generate', new Error(failures.join('\n')))} exitCode={1} />
 		)
 	}
 
@@ -340,7 +349,7 @@ export default function Generate({ args, options }: Props) {
 				<>
 					<Text color="red">Generation failed with errors:</Text>
 					<Newline />
-					{result.errors.map((error, index) => (
+					{failures.map((error, index) => (
 						<Text key={index} color="red">
 							- {error}
 						</Text>

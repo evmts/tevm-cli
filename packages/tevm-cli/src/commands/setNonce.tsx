@@ -48,7 +48,6 @@ type Props = {
 
 // COMPREHENSIVE DEFAULTS
 const defaultValues: Record<string, any> = {
-	address: '0x0000000000000000000000000000000000000000',
 	nonce: 1,
 	rpc: 'http://localhost:8545',
 }
@@ -63,8 +62,9 @@ export default function SetNonce({ options }: Props) {
 
 		// Create params
 		createParams: (enhancedOptions: Record<string, any>) => {
+			if (!enhancedOptions['address']) throw new Error('set-nonce requires --address (or TEVM_ADDRESS)')
 			return {
-				address: enhancedOptions['address'] || defaultValues['address'],
+				address: enhancedOptions['address'],
 				nonce: enhancedOptions['nonce'] !== undefined ? enhancedOptions['nonce'] : defaultValues['nonce'],
 			}
 		},

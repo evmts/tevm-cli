@@ -153,6 +153,14 @@ const parseCallValues = (calls: any[]): any[] => {
 	})
 }
 
+/** Whether an error, or one that caused it, is the JSON-RPC answer for a method the server does not have. */
+const isUnsupportedMethod = (error: unknown): boolean => {
+	for (let current: any = error; current; current = current.cause) {
+		if (current.code === -32601 || current.code === -32004) return true
+	}
+	return false
+}
+
 const parseCalls = (calls: unknown): any[] => {
 	if (Array.isArray(calls)) {
 		return calls
@@ -164,6 +172,11 @@ const parseCalls = (calls: unknown): any[] => {
 	const parsed = JSON.parse(source)
 	if (!Array.isArray(parsed)) {
 		throw new Error('Calls must be a JSON array')
+	}
+	for (const [index, call] of parsed.entries()) {
+		if (typeof call !== 'object' || call === null || Array.isArray(call)) {
+			throw new Error(`Call at index ${index} must be a JSON object`)
+		}
 	}
 	return parsed
 }
@@ -239,13 +252,18 @@ export default function SimulateCalls({ options }: Props) {
 
 		// Execute the action
 		executeAction: async (client: any, params: any): Promise<any> => {
-			try {
-				if (client.simulateCalls) {
+			if (client.simulateCalls) {
+				try {
 					return await client.simulateCalls(params)
+				} catch (error) {
+					// Older published TEVM clients do not expose eth_simulateV1, so run
+					// independent, non-persisting calls. Any other failure is the answer.
+					if (!isUnsupportedMethod(error) || typeof client.tevmCall !== 'function') throw error
+					// A plain call checks no balance and reports no transfers, so it
+					// would answer these two flags with a success they did not earn.
+					const flag = params.validation ? '--validation' : params.traceTransfers ? '--trace-transfers' : undefined
+					if (flag) throw new Error(`${flag} needs eth_simulateV1, which this client does not support`)
 				}
-			} catch {
-				// Older published TEVM clients do not expose eth_simulateV1.
-				// Fall through to independent, non-persisting calls.
 			}
 
 			const { calls, account, blockNumber, blockTag } = params
@@ -278,11 +296,5 @@ export default function SimulateCalls({ options }: Props) {
 		return null
 	}
 
-	return (
-		<CliAction
-			{...actionResult}
-			targetName={`${(actionResult.options['calls'] || []).length} calls`}
-			successMessage="Calls simulated successfully!"
-		/>
-	)
+	return <CliAction {...actionResult} targetName="simulated calls" successMessage="Calls simulated successfully!" />
 }

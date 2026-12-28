@@ -124,16 +124,22 @@ describe('storage write conversion', () => {
 	})
 
 	it('accepts unprefixed hex words containing letters', () => {
-		const result = commandConfig(SetStorageAt).build({ index: '0xA', value: 'face' })
+		const result = commandConfig(SetStorageAt).build({ address, index: '0xA', value: 'face' })
 		expect(result).toMatchObject({ index: word('A'), value: word('face') })
 	})
 
 	it('rejects a negative storage value rather than formatting a signed word', () => {
-		expect(() => commandConfig(SetStorageAt).build({ value: '-1' })).toThrow('non-negative decimal integer')
+		expect(() => commandConfig(SetStorageAt).build({ address, value: '-1' })).toThrow('non-negative decimal integer')
 	})
 
 	it('does not truncate an oversized decimal input after conversion to hex', () => {
-		expect(() => commandConfig(SetStorageAt).build({ value: String(1n << 256n) })).toThrow('longer than 32 bytes')
+		expect(() => commandConfig(SetStorageAt).build({ address, value: String(1n << 256n) })).toThrow(
+			'longer than 32 bytes',
+		)
+	})
+
+	it('refuses to write to an address nobody chose', () => {
+		expect(() => commandConfig(SetStorageAt).build({ value: '1' })).toThrow('requires --address')
 	})
 
 	it('clears just the selected slot using a state diff rather than replacing the account', async () => {

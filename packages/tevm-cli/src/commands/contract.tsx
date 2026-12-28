@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
 import type { ContractParams, ContractResult } from '@tevm/actions'
 import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { envVar, useAction } from '../hooks/useAction.js'
+import { parseAbiOption, parseArgsOption } from '../utils/json-arrays.js'
 
 // Add command description for help output
 export const description =
@@ -275,30 +275,6 @@ const defaultValues: Record<string, any> = {
 	depth: 0,
 }
 
-// Helper function to parse ABI from string (either JSON or file path)
-const parseAbi = (abiString: string) => {
-	try {
-		// Try parsing as JSON first
-		return JSON.parse(abiString)
-	} catch (_e) {
-		try {
-			return JSON.parse(readFileSync(abiString, 'utf8'))
-		} catch {
-			throw new Error('ABI must be valid inline JSON or a readable JSON file')
-		}
-	}
-}
-
-// Helper function to parse function arguments
-const parseArgs = (argsString?: string) => {
-	if (!argsString) return []
-	try {
-		return JSON.parse(argsString)
-	} catch (_e) {
-		throw new Error('Arguments must be a valid JSON array string')
-	}
-}
-
 export default function Contract({ options }: Props) {
 	// Use the action hook with inlined createParams and executeAction
 	const actionResult = useAction<ContractParams, ContractResult>({
@@ -309,9 +285,9 @@ export default function Contract({ options }: Props) {
 
 		// Inlined createParams function
 		createParams: (enhancedOptions: Record<string, any>): ContractParams => {
-			const abi = parseAbi(enhancedOptions['abi'])
+			const abi = parseAbiOption(enhancedOptions['abi'])
 			const functionName = enhancedOptions['functionName']
-			const args = parseArgs(enhancedOptions['args'])
+			const args = parseArgsOption(enhancedOptions['args'])
 
 			if (!abi) {
 				throw new Error('ABI is required')

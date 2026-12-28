@@ -30,7 +30,7 @@ The command schema in [`packages/tevm-cli/src/commands/setCode.tsx`](https://git
 
 | Kind | Syntax | Description |
 | --- | --- | --- |
-| Flag | `--address [address]` | Contract address to set bytecode for (env: TEVM_ADDRESS) |
+| Flag | `--address [address]` | Contract address to set bytecode for (env: TEVM_ADDRESS). Required with `--run` |
 | Flag | `--bytecode [bytecode]` | Bytecode to set at the address (env: TEVM_BYTECODE) |
 | Flag | `-r, --run` | Run directly without interactive parameter editing (env: TEVM_RUN) (default: false) |
 | Flag | `--rpc [rpc]` | RPC endpoint (env: TEVM_RPC) |

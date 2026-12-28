@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
 import type { DeployParams, DeployResult } from '@tevm/actions'
 import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { envVar, useAction } from '../hooks/useAction.js'
+import { parseAbiOption, parseArgsOption } from '../utils/json-arrays.js'
 
 // Add command description for help output
 export const description =
@@ -256,32 +256,6 @@ const defaultValues: Record<string, any> = {
 	depth: 0,
 }
 
-// Helper function to parse ABI from string (either JSON or file path)
-const parseAbi = (abiString?: string) => {
-	if (!abiString) return undefined
-
-	try {
-		// Try parsing as JSON first
-		return JSON.parse(abiString)
-	} catch (_e) {
-		try {
-			return JSON.parse(readFileSync(abiString, 'utf8'))
-		} catch {
-			throw new Error('ABI must be valid inline JSON or a readable JSON file')
-		}
-	}
-}
-
-// Helper function to parse function arguments
-const parseArgs = (argsString?: string) => {
-	if (!argsString) return []
-	try {
-		return JSON.parse(argsString)
-	} catch (_e) {
-		throw new Error('Arguments must be a valid JSON array string')
-	}
-}
-
 export default function Deploy({ options }: Props) {
 	// Use the action hook with inlined createParams and executeAction
 	const actionResult = useAction<DeployParams, DeployResult>({
@@ -293,8 +267,8 @@ export default function Deploy({ options }: Props) {
 		// Inlined createParams function
 		createParams: (enhancedOptions: Record<string, any>): DeployParams => {
 			const bytecode = enhancedOptions['bytecode'] as `0x${string}`
-			const abi = parseAbi(enhancedOptions['abi'])
-			const args = parseArgs(enhancedOptions['args'])
+			const abi = (enhancedOptions['abi'] ? parseAbiOption(enhancedOptions['abi']) : undefined) as DeployParams['abi']
+			const args = parseArgsOption(enhancedOptions['args'])
 
 			if (!bytecode) {
 				throw new Error('Bytecode is required')

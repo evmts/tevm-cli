@@ -155,7 +155,7 @@ set -euo pipefail
 
 out=$(tevm get-account \
   --address 0x1000000000000000000000000000000000000001 \
-  --session docs --run --json)
+  --session docs --run --json) || true # `set -e` would exit before the check below
 
 if [ "$(printf '%s' "$out" | jq -r '.ok')" != "true" ]; then
   printf '%s' "$out" | jq -r '.error.message' >&2

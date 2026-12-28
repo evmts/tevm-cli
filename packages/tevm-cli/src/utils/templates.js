@@ -1,6 +1,7 @@
 /**
  * Utilities for generating editor templates
  */
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { isViemAction } from './clients.js'
 
@@ -96,7 +97,7 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 	const paramsObj = {}
 	Object.entries(options).forEach(([key, value]) => {
 		if (key === 'run' || key === 'json' || key === 'session' || key === 'rpc') return
-		paramsObj[key] = value
+		paramsObj[actionName === 'call' && key === 'trace' ? 'createTrace' : key] = value
 	})
 
 	// Format the params
@@ -122,8 +123,7 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 			} else if (key === 'args') {
 				return `    ${JSON.stringify(key)}: ${parseArgsForTemplate(value)}`
 			} else if (
-				isViem &&
-				['value', 'gas', 'gasPrice', 'maxFeePerGas', 'maxPriorityFeePerGas'].includes(key) &&
+				['value', 'gas', 'gasPrice', 'gasRefund', 'maxFeePerGas', 'maxPriorityFeePerGas'].includes(key) &&
 				typeof value === 'string' &&
 				/^\d+$/.test(value)
 			) {
@@ -152,7 +152,8 @@ function generateScriptTemplate(actionName, options, isViem, needsERC20) {
 	let abiParam = ''
 	if (options['abi']) {
 		try {
-			const parsedAbi = JSON.parse(options['abi'])
+			const source = options['abi'].trim().startsWith('[') ? options['abi'] : readFileSync(options['abi'], 'utf8')
+			const parsedAbi = JSON.parse(source)
 			abiParam = `    abi: ${JSON.stringify(parsedAbi)},\n`
 		} catch (_e) {
 			// If parsing fails and we need an ABI, use ERC20
@@ -243,6 +244,10 @@ client.${functionCall}
 
 /**
  * Generate the package.json template
+ *
+ * bun.lockb beside this file records these exact versions, and the CLI installs with
+ * --frozen-lockfile, so change both together. The overrides avoid two published releases
+ * Tevm cannot import: @ethereumjs/evm 10.2.0 and @tevm/actions 1.0.0-rc.153.
  * @param {string} actionName - The action name
  * @returns {string} - The package.json content
  */
@@ -253,17 +258,21 @@ function generatePackageJson(actionName) {
   "private": true,
   "type": "module",
   "dependencies": {
-    "@tevm/contract": "latest",
-    "@tevm/jsonrpc": "latest",
-    "@tevm/memory-client": "latest",
-    "tevm": "latest",
-    "viem": "latest"
+    "@tevm/contract": "1.0.0-rc.151",
+    "@tevm/jsonrpc": "1.0.0-rc.151",
+    "@tevm/memory-client": "1.0.0-rc.151",
+    "tevm": "1.0.0-next.149",
+    "viem": "2.58.15"
   },
   "devDependencies": {
-    "@tevm/ts-plugin": "latest",
-    "@tevm/bun-plugin": "latest",
-    "typescript": "latest",
-    "bun-types": "latest"
+    "@tevm/bun-plugin": "1.0.0-rc.151",
+    "@tevm/ts-plugin": "1.0.0-rc.151",
+    "bun-types": "1.5.0",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "@ethereumjs/evm": "10.1.3",
+    "@tevm/actions": "1.0.0-rc.151"
   }
 }`
 }

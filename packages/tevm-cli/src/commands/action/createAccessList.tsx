@@ -127,13 +127,11 @@ const defaultValues: Record<string, any> = {
 }
 
 // Helper functions to parse values
-const parseBigInt = (value?: string): bigint | undefined => {
-	if (!value) return undefined
+const parseBigInt = (name: string, value: string): bigint => {
 	try {
 		return BigInt(value)
 	} catch (_e) {
-		console.warn(`Could not convert "${value}" to BigInt`)
-		return undefined
+		throw new Error(`Invalid ${name} "${value}": expected a whole number`)
 	}
 }
 
@@ -177,14 +175,17 @@ export default function CreateAccessList({ options }: Props) {
 
 			// Gas pricing - shouldn't mix legacy and EIP-1559
 			if (enhancedOptions['gasPrice']) {
-				params['gasPrice'] = parseBigInt(enhancedOptions['gasPrice'])
+				params['gasPrice'] = parseBigInt('--gas-price', enhancedOptions['gasPrice'])
 			} else {
 				if (enhancedOptions['maxFeePerGas']) {
-					params['maxFeePerGas'] = parseBigInt(enhancedOptions['maxFeePerGas'])
+					params['maxFeePerGas'] = parseBigInt('--max-fee-per-gas', enhancedOptions['maxFeePerGas'])
 				}
 
 				if (enhancedOptions['maxPriorityFeePerGas']) {
-					params['maxPriorityFeePerGas'] = parseBigInt(enhancedOptions['maxPriorityFeePerGas'])
+					params['maxPriorityFeePerGas'] = parseBigInt(
+						'--max-priority-fee-per-gas',
+						enhancedOptions['maxPriorityFeePerGas'],
+					)
 				}
 			}
 
@@ -194,7 +195,7 @@ export default function CreateAccessList({ options }: Props) {
 			}
 
 			if (enhancedOptions['value']) {
-				params['value'] = parseBigInt(enhancedOptions['value'])
+				params['value'] = parseBigInt('--value', enhancedOptions['value'])
 			}
 
 			return params

@@ -58,7 +58,6 @@ type Props = {
 
 // COMPREHENSIVE DEFAULTS
 const defaultValues: Record<string, any> = {
-	address: '0x0000000000000000000000000000000000000000',
 	index: '0x0',
 	value: '0x1',
 	rpc: 'http://localhost:8545',
@@ -93,8 +92,9 @@ export default function SetStorageAt({ options }: Props) {
 
 		// Create params
 		createParams: (enhancedOptions: Record<string, any>) => {
+			if (!enhancedOptions['address']) throw new Error('set-storage-at requires --address (or TEVM_ADDRESS)')
 			return {
-				address: enhancedOptions['address'] || defaultValues['address'],
+				address: enhancedOptions['address'],
 				index: ensureHex(enhancedOptions['index'] || defaultValues['index']),
 				value: ensureHex(enhancedOptions['value'] || defaultValues['value']),
 			}
