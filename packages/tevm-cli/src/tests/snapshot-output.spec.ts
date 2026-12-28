@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { COMMANDS } from '../../../../docs/components/CommandExplorer.js'
 
 const cliPath = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 let cwd: string
@@ -32,6 +33,18 @@ describe('snapshot output selection', { timeout: 75000 }, () => {
 		expect(invoke('', 'set-account', '--address', address, '--balance', '17', '--session', 'counter').status).toBe(0)
 	}, 135000)
 	afterAll(() => rmSync(cwd, { recursive: true, force: true }))
+	it('restores the balance from the Command Explorer demos in a separate session', () => {
+		for (const name of ['set-account', 'dump-state']) {
+			for (const { command } of COMMANDS[name].script) {
+				const [node, cli, ...args] = command.split(' ')
+				expect([node, cli]).toEqual(['node', '"$TEVM_CLI"'])
+				if (args[0] !== 'session') expect(args).toContain('--run')
+				expect(invoke('', ...args).data, command).toMatchObject({ ok: true })
+			}
+		}
+		const balance = invoke('', 'action', 'get-balance', '--address', address, '--session', 'restored', '--run')
+		expect(balance.data).toMatchObject({ ok: true, result: '1000000000000000000' })
+	}, 360000)
 	it('writes the returned account state to the environment path', () => {
 		const r = invoke('snapshot.json', 'dump-state', '--session', 'counter')
 		expect(r.status).toBe(0)
