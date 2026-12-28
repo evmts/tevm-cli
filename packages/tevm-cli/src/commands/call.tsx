@@ -1,4 +1,4 @@
-import { traceCallHandler } from '@tevm/actions'
+import { setAccountHandler, traceCallHandler } from '@tevm/actions'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
@@ -101,7 +101,22 @@ export default function Call({ options }: Props) {
 			if (!params.createTrace) {
 				return await client.tevmCall(params)
 			}
-			const trace = await traceCallHandler(client.transport.tevm)({
+			if (params.code) throw new Error('--trace cannot be combined with --code. Use --deployedBytecode with --to')
+			// Trace the code and balance the call will use, on a copy so the session keeps its own.
+			let node = client.transport.tevm
+			if (params.deployedBytecode || params.skipBalance) node = await node.deepCopy()
+			if (params.deployedBytecode) {
+				await setAccountHandler(node)({
+					address: params.to as `0x${string}`,
+					deployedBytecode: params.deployedBytecode as `0x${string}`,
+				})
+			}
+			if (params.skipBalance) {
+				const address = params.from as `0x${string}`
+				const cost = (params.value ?? 0n) + (params.gas ?? 0n) * (params.gasPrice ?? 0n)
+				await setAccountHandler(node)({ address, balance: (await client.getBalance({ address })) + cost })
+			}
+			const trace = await traceCallHandler(node)({
 				tracer: 'callTracer',
 				to: params.to as `0x${string}`,
 				from: params.from as `0x${string}`,

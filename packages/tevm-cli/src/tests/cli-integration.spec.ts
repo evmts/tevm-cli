@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { once } from 'node:events'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -41,13 +42,14 @@ function runCli(args: string[], cwd: string, sessionDirectory: string): CliOutpu
 }
 
 const configuredOptimismRpc = process.env['TEVM_RPC_URLS_OPTIMISM']?.split(',')[0]
-const optimismRpc = configuredOptimismRpc ?? 'https://mainnet.optimism.io'
+const optimismRpc = configuredOptimismRpc || 'https://mainnet.optimism.io'
 const configuredMainnetRpc = process.env['TEVM_RPC_URLS_MAINNET']?.split(',')[0]
-const mainnetRpc = configuredMainnetRpc ?? 'https://eth.llamarpc.com'
+const mainnetRpc = configuredMainnetRpc || 'https://eth.llamarpc.com'
 // Anonymous public RPCs reject GitHub-hosted runners intermittently. Keep the
 // full coverage locally, and require the corresponding TEVM_RPC_URLS_* in CI.
 const optimismRpcTest = process.env.CI === 'true' && !configuredOptimismRpc ? it.skip : it
 const mainnetRpcTest = process.env.CI === 'true' && !configuredMainnetRpc ? it.skip : it
+const bunTest = spawnSync('bun', ['--version']).status === 0 ? it : it.skip
 const testAddress = '0x00000000000000000000000000000000000000aa'
 const weth = '0x4200000000000000000000000000000000000006'
 const answerAbi = JSON.stringify([
@@ -198,7 +200,8 @@ describe('CLI integration', () => {
 			),
 			'dump-state',
 		)
-		expect(dumped.state[testAddress.toUpperCase()]).toBeUndefined()
+		const dumpedAccount = Object.entries<any>(dumped.state).find(([key]) => key.toLowerCase() === testAddress)?.[1]
+		expect(dumpedAccount, 'the dump must hold the account set above').toMatchObject({ nonce: '0x9' })
 		expect(readFileSync(stateFile, 'utf8')).toContain('"0x2a"')
 		expectOk(
 			runCli(
@@ -565,6 +568,44 @@ describe('CLI integration', () => {
 		)
 		expect(hash).toMatch(/^0x[0-9a-f]{64}$/)
 	}, 120_000)
+
+	// Installs the generated project from npm with the lockfile the CLI ships.
+	bunTest(
+		'runs an action through the editor against a local server',
+		async () => {
+			const port = await freePort()
+			const rpc = `http://127.0.0.1:${port}`
+			const temporary = mkdtempSync(path.join(tmpdir(), 'tevm-cli-editor-'))
+			const server = spawn(
+				process.execPath,
+				[cliPath, 'serve', '--host', '127.0.0.1', '--port', String(port), '--json'],
+				{
+					cwd: packageDirectory,
+					env: { ...process.env, TEVM_JSON: 'false' },
+					stdio: ['ignore', 'pipe', 'inherit'],
+				},
+			)
+			try {
+				await once(server.stdout, 'data')
+				const { status, stdout, stderr } = spawnSync(
+					process.execPath,
+					[cliPath, 'action', 'get-balance', '--address', '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', '--rpc', rpc],
+					{
+						cwd: packageDirectory,
+						encoding: 'utf8',
+						env: { ...process.env, EDITOR: 'true', TEVM_JSON: 'false', TEVM_SESSION: '', TMPDIR: temporary },
+						timeout: 120_000,
+					},
+				)
+				expect(status, stderr).toBe(0)
+				expect(stdout).toContain('1000000000000000000000n')
+			} finally {
+				server.kill()
+				rmSync(temporary, { recursive: true, force: true })
+			}
+		},
+		180_000,
+	)
 
 	it('serves a working JSON-RPC endpoint', async () => {
 		const port = await freePort()

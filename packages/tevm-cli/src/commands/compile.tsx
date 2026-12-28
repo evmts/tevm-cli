@@ -27,7 +27,7 @@ export const options = zod.object({
 		.default(true)
 		.describe(
 			option({
-				description: 'Enable optimizations',
+				description: 'Disable optimizations, which are on by default',
 				defaultValueDescription: 'true',
 			}),
 		),
@@ -36,7 +36,7 @@ export const options = zod.object({
 		.default('es2020')
 		.describe(
 			option({
-				description: 'Compilation target',
+				description: 'Accepted for compatibility. Compilation writes JSON artifacts, so it has no effect',
 				defaultValueDescription: 'es2020',
 			}),
 		),
@@ -56,6 +56,7 @@ export default function Compile({ options }: Props) {
 	const [state, setState] = useState<CompileState>({ status: 'compiling', artifacts: [], errors: [] })
 
 	useEffect(() => {
+		let lastInput: string | undefined
 		const fail = (errors: string[]) => {
 			if (!options.watch) process.exitCode = 1
 			setState({ status: 'error', artifacts: [], errors })
@@ -66,6 +67,7 @@ export default function Compile({ options }: Props) {
 				const files = glob.sync('src/**/*.sol', { cwd, nodir: true })
 
 				if (files.length === 0) {
+					lastInput = undefined
 					fail(['No Solidity files found under src/**/*.sol'])
 					return
 				}
@@ -93,8 +95,12 @@ export default function Compile({ options }: Props) {
 						},
 					},
 				}
+				// Watch mode calls this every second. Do nothing until a source changes.
+				const serializedInput = JSON.stringify(input)
+				if (serializedInput === lastInput) return
+				lastInput = serializedInput
 				const solc = (await import('solc')).default
-				const output = JSON.parse(solc.compile(JSON.stringify(input)))
+				const output = JSON.parse(solc.compile(serializedInput))
 				const errors = (output.errors ?? [])
 					.filter((error: { severity?: string }) => error.severity === 'error')
 					.map(
@@ -142,6 +148,7 @@ export default function Compile({ options }: Props) {
 
 				setState({ status: 'done', artifacts, errors: [] })
 			} catch (error) {
+				lastInput = undefined
 				fail([error instanceof Error ? error.message : String(error)])
 			}
 		}

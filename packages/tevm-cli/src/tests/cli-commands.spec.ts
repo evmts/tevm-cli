@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 
 // End-to-end tests for the built `tevm` binary: help, version, and error paths.
 // None of these touch the network, so they run in every environment.
@@ -13,6 +13,9 @@ const packageJson = JSON.parse(readFileSync(new URL('../../package.json', import
 	version: string
 }
 
+const sessions = mkdtempSync(path.join(tmpdir(), 'tevm-cli-e2e-'))
+afterAll(() => rmSync(sessions, { recursive: true, force: true }))
+
 function tevm(args: string[], env: Record<string, string> = {}) {
 	const result = spawnSync(process.execPath, [cliPath, ...args], {
 		encoding: 'utf8',
@@ -20,7 +23,7 @@ function tevm(args: string[], env: Record<string, string> = {}) {
 			...process.env,
 			TEVM_JSON: 'false',
 			TEVM_SESSION: '',
-			TEVM_SESSION_DIR: mkdtempSync(path.join(tmpdir(), 'tevm-cli-e2e-')),
+			TEVM_SESSION_DIR: mkdtempSync(path.join(sessions, 'run-')),
 			...env,
 		},
 		timeout: 60_000,

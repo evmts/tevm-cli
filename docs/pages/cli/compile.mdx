@@ -42,8 +42,8 @@ The command schema in [`packages/tevm-cli/src/commands/compile.tsx`](https://git
 | Kind | Syntax | Description |
 | --- | --- | --- |
 | Flag | `-w, --watch` | Watch for changes (default: false) |
-| Flag | `--no-optimize` | Enable optimizations |
-| Flag | `--target [target]` | Compilation target (choices: "es2015", "es2020", "esnext", default: es2020) |
+| Flag | `--no-optimize` | Disable optimizations, which are on by default |
+| Flag | `--target [target]` | Accepted for compatibility. Compilation writes JSON artifacts, so it has no effect (choices: "es2015", "es2020", "esnext", default: es2020) |
 | Flag | `-h, --help` | Show help |
 
 `--json` and `--session <name>` are global options accepted before routing. See the [CLI overview](/cli#global-options) for their environment-variable forms and execution model.

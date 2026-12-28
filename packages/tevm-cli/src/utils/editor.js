@@ -73,19 +73,28 @@ export async function createEditorProject(actionName, options, createParams) {
 	)
 
 	// When the install completes, remove the waiting file
-	const handleInstallExit = () => {
+	/** @param {string | undefined} failure Why the install failed, or undefined when it succeeded */
+	const finishInstall = (failure) => {
 		try {
 			if (fs.existsSync(waitingPath)) {
+				// Write the outcome first so a reader never sees neither file.
+				if (failure === undefined) fs.writeFileSync(path.join(projectDir, '.ready'), '', 'utf8')
+				else fs.writeFileSync(path.join(projectDir, '.failed'), failure, 'utf8')
 				fs.unlinkSync(waitingPath)
-				// Create a .ready file to indicate installation is complete
-				fs.writeFileSync(path.join(projectDir, '.ready'), 'Dependencies installed successfully!', 'utf8')
 			}
 		} catch (error) {
 			console.error('Failed to update installation status:', error)
 		}
 	}
+	/** @param {number | null} code @param {string | null} signal */
+	const handleInstallExit = (code, signal) =>
+		finishInstall(code === 0 ? undefined : `bun install failed (${signal ?? `code ${code}`})`)
+	/** @param {Error} error */
+	const handleInstallError = (error) =>
+		finishInstall(`Could not run bun install: ${error.message}. Install Bun, or pass --run to skip the editor`)
 	const bunInstallProcessEvents = /** @type {any} */ (bunInstallProcess)
 	bunInstallProcessEvents.on('exit', handleInstallExit)
+	bunInstallProcessEvents.on('error', handleInstallError)
 
 	// Don't wait for it to complete - let it run in the background
 	bunInstallProcess.unref()
@@ -118,7 +127,8 @@ export async function openEditor(projectDir) {
 		})
 		const handleEditorExit = /** @type {(code: number | null) => void} */ (
 			(code) => {
-				resolve(code ?? 0)
+				// A null code means a signal ended the editor, so the edit is unfinished.
+				resolve(code ?? 1)
 			}
 		)
 		const handleEditorError = /** @type {(err: Error) => void} */ (
@@ -194,7 +204,8 @@ export async function executeTsFile(projectDir) {
 
 		bunProcess.stderr.on('data', handleStderrData)
 
-		bunProcessEvents.on('exit', handleBunExit)
+		// 'exit' can fire while output is still arriving. 'close' waits for it.
+		bunProcessEvents.on('close', handleBunExit)
 
 		bunProcessEvents.on('error', handleBunError)
 	})
@@ -235,11 +246,17 @@ export function cleanupProject(projectDir) {
 /**
  * Checks if dependencies are installed
  * @param {string} dir - The project directory
- * @returns {Promise<boolean>} - True if dependencies are installed, false otherwise
+ * @returns {Promise<boolean>} - True if dependencies are installed, false while the install is running
+ * @throws {Error} If the install failed
  */
 export async function checkDependenciesInstalled(dir) {
 	const waitingPath = path.join(dir, '.installing')
 	const readyPath = path.join(dir, '.ready')
+	const failedPath = path.join(dir, '.failed')
+
+	if (fs.existsSync(failedPath)) {
+		throw new Error(fs.readFileSync(failedPath, 'utf8'))
+	}
 
 	// Check if dependencies are already installed
 	if (fs.existsSync(readyPath)) {

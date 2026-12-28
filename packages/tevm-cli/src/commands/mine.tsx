@@ -109,7 +109,7 @@ export default function Mine({ options }: Props) {
 	return (
 		<CliAction
 			{...actionResult}
-			targetName={`mine ${actionResult.options['blockCount'] || 1} block(s)`}
+			targetName={`mine ${actionResult.options['blockCount'] ?? 1} block(s)`}
 			successMessage="Mining completed successfully!"
 		/>
 	)

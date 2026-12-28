@@ -48,7 +48,6 @@ type Props = {
 
 // COMPREHENSIVE DEFAULTS - simple ERC20 bytecode snippet
 const defaultValues: Record<string, any> = {
-	address: '0x0000000000000000000000000000000000000000',
 	bytecode:
 		'0x608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff16806318160ddd1461005c57',
 	rpc: 'http://localhost:8545',
@@ -64,8 +63,9 @@ export default function SetCode({ options }: Props) {
 
 		// Create params
 		createParams: (enhancedOptions: Record<string, any>) => {
+			if (!enhancedOptions['address']) throw new Error('set-code requires --address (or TEVM_ADDRESS)')
 			return {
-				address: enhancedOptions['address'] || defaultValues['address'],
+				address: enhancedOptions['address'],
 				bytecode: enhancedOptions['bytecode'] || defaultValues['bytecode'],
 			}
 		},
