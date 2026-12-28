@@ -59,6 +59,14 @@ Errors include a numeric RPC `code` (default `-32603`). The summaries omit clien
 results and error text. Methods outside the built-in list appear as `unknown`. Node logs controlled
 by `--logging-level` are separate and may contain additional details.
 
+The [log store tests](https://github.com/evmts/tevm-cli/blob/main/packages/tevm-cli/src/stores/logStore.spec.ts) check the 100-entry limit and overlapping calls.
+The [server tests](https://github.com/evmts/tevm-cli/blob/main/packages/tevm-cli/src/tests/serve-json-rpc.spec.ts) start the CLI and read the output streams.
+Run these checks from the root after installing dependencies and building the CLI.
+
+```sh
+pnpm --filter @tevm/cli exec vitest run --maxWorkers=1 src/stores/logStore.spec.ts src/tests/serve-json-rpc.spec.ts
+```
+
 Running without `--json` gives you an interactive terminal UI with tabs for `Call`,
 `GetAccount`, `SetAccount`, and a live request log — useful while debugging a frontend
 against the node.

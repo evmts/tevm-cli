@@ -133,3 +133,17 @@ MIT
 | Runtime boundaries | `python3 scripts/check-safety-audit.py` | Reconciles 30 reviewed runtime file hashes in [SAFETY.md](SAFETY.md) against the production scanner. |
 | Fuzzing | `pnpm test:fuzz` | Exercises CLI options, session names, JSON envelopes and script argument forwarding. |
 | Benchmarks | `pnpm bench -- --json` | Checks expected outputs before timing 7 workloads. Reports p50, p95, p99, IQR and operations per second. |
+
+## Tested behavior
+
+The [tooling tests](scripts/tooling.test.mjs) run the benchmark reporter and check that each workload includes its interquartile range. They also check that fuzz seeds cover the unsigned 32-bit range and that a dropped argument fails the fuzz run.
+
+Run from the repository root.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --filter @tevm/cli build
+node --test --test-concurrency=1 scripts/tooling.test.mjs scripts/check-dependencies.test.mjs
+```
+
+If you change a linked test, update this guide in the same change. [How Smithers checks changes](https://github.com/smithersai/action/blob/201f5da6e2334d60b13ad220f33c391a5403cbab/docs/impact.md)
