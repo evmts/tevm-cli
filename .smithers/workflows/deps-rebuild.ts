@@ -7,7 +7,7 @@ const depsBuildTest = CiJob.make('deps-build-test', {
 	steps: [
 		{
 			name: 'check-entry-and-viem-override',
-			run: 'node -e \'const fs = require("node:fs"); const root = JSON.parse(fs.readFileSync("package.json", "utf8")); const runPkg = JSON.parse(fs.readFileSync("packages/tevm-run/package.json", "utf8")); if (runPkg.main !== "./src/index.js" && runPkg.main !== "src/index.js") { console.error("tevm-run main entry drifted:", runPkg.main); process.exit(1); } console.log("viem override =", root.pnpm?.overrides?.viem, "tevm-run main =", runPkg.main);\'',
+			run: 'node --test scripts/check-dependencies.test.mjs && node scripts/check-dependencies.mjs',
 			timeoutSeconds: 60,
 		},
 		{

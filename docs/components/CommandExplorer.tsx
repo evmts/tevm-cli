@@ -8,7 +8,7 @@ type CommandDemo = {
 	script: TerminalStep[]
 }
 
-const COMMANDS: Record<string, CommandDemo> = {
+export const COMMANDS: Record<string, CommandDemo> = {
 	call: {
 		description: 'Execute an eth_call against a fork or a saved session — no wallet, no gas.',
 		script: [
@@ -51,28 +51,33 @@ const COMMANDS: Record<string, CommandDemo> = {
 		],
 	},
 	'set-account': {
-		description: 'Patch any account — balances, nonces, code — without impersonation hacks.',
+		description: 'Create a local session and set an account balance to 1 ETH in decimal wei.',
 		script: [
 			{
-				command: 'tevm set-account --address 0xf39F…2266 --balance 1000ether --session mainnet',
-				output: [
-					{ text: 'Account 0xf39F…2266 updated', tone: 'dim' },
-					{ text: '  balance  1000000000000000000000n wei' },
-					{ text: '✓ state patched and saved to the session', tone: 'success' },
-				],
+				command: 'node "$TEVM_CLI" session demo --local',
+				output: [{ text: 'Session demo: local EVM', tone: 'dim' }],
+			},
+			{
+				command:
+					'node "$TEVM_CLI" set-account --address 0x1000000000000000000000000000000000000001 --balance 1000000000000000000 --session demo --run',
+				output: [{ text: '✓ Saved 1 ETH in session "demo"', tone: 'success' }],
 			},
 		],
 	},
 	'dump-state': {
-		description: 'Serialize the entire chain state so you can reload the exact same world later.',
+		description: 'After set-account, save the demo accounts to state.json and restore them in a second local session.',
 		script: [
 			{
-				command: 'tevm dump-state --session mainnet --out state.json',
-				output: [
-					{ text: 'Serializing accounts, storage and code…', tone: 'dim' },
-					{ text: '✓ wrote state.json (14 accounts, 212 storage slots)', tone: 'success' },
-					{ text: 'Restore it any time with: tevm load-state --in state.json', tone: 'dim' },
-				],
+				command: 'node "$TEVM_CLI" dump-state --output-file state.json --session demo --run',
+				output: [{ text: '✓ Wrote state.json', tone: 'success' }],
+			},
+			{
+				command: 'node "$TEVM_CLI" session restored --local',
+				output: [{ text: 'Session restored: local EVM', tone: 'dim' }],
+			},
+			{
+				command: 'node "$TEVM_CLI" load-state --state-file state.json --session restored --run',
+				output: [{ text: '✓ Loaded state.json into session "restored"', tone: 'success' }],
 			},
 		],
 	},
@@ -130,6 +135,12 @@ export function CommandExplorer() {
 			{demo && (
 				<>
 					<p className="tevm-command-desc">{demo.description}</p>
+					{(active === 'set-account' || active === 'dump-state') && (
+						<p className="tevm-command-desc">
+							<a href="/getting-started">Set up the CLI</a> first. Run both demos in the same empty directory
+							with <code>TEVM_CLI</code> set.
+						</p>
+					)}
 					<AnimatedTerminal key={active} script={demo.script} title={active === 'tevm-run' ? active : `tevm ${active}`} loop={false} />
 				</>
 			)}

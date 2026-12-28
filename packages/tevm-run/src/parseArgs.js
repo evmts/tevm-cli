@@ -7,11 +7,10 @@ const ENTRY_POINT = /(^|[\\/])tevm-run(\.js)?$/
 /**
  * Split a raw `process.argv` into the script path and the arguments forwarded to it.
  *
- * Everything up to and including the `tevm-run` entry point is stripped, so the returned
- * `positionals` start at the script path. Everything after the script path belongs to the
- * script and is forwarded verbatim, including arguments that start with `-`. A leading `--`
- * before the script path is accepted and dropped. When no `tevm-run` entry point is present,
- * the first two entries (runtime and entry script) are stripped, like `process.argv`.
+ * Strip the runtime and entry script from process.argv. A bare invocation starting
+ * with tevm-run instead of the runtime has only one prefix element. A leading `--`
+ * before the script path is accepted and dropped. All subsequent arguments belong
+ * to the script, even when they name the runner.
  *
  * @param {string[]} rawArgs - Raw argument vector, normally `process.argv`.
  * @returns {{ values: Record<string, never>, positionals: string[] }} Parsed arguments whose
@@ -29,8 +28,7 @@ const ENTRY_POINT = /(^|[\\/])tevm-run(\.js)?$/
  * ```
  */
 export const parseArgs = (rawArgs) => {
-	const entryIndex = rawArgs.findIndex((arg) => ENTRY_POINT.test(arg))
-	const afterEntry = rawArgs.slice(entryIndex === -1 ? 2 : entryIndex + 1)
+	const afterEntry = rawArgs.slice(ENTRY_POINT.test(rawArgs[0] ?? '') ? 1 : 2)
 	const positionals = afterEntry[0] === '--' ? afterEntry.slice(1) : afterEntry
 	const scriptPath = positionals[0]
 	if (scriptPath === undefined) {

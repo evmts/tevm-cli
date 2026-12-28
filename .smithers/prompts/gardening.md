@@ -19,7 +19,7 @@ Act as the autonomous maintainer of `evmts/tevm-cli` (`@tevm/cli` and `tevm-run`
 
 5. **Repo-Specific Gardening Tasks (`evmts/tevm-cli`)**
    - Verify `.github/workflows/release.yml` preserves clean npm 11 OIDC Trusted Publishing (`id-token: write`, no `registry-url`, no empty `NPM_TOKEN`/`NODE_AUTH_TOKEN`, `fetch-depth: 0`, `concurrency`, `pnpm lint`).
-   - Track the `pnpm.overrides` pin `"viem": "2.37.12"` so it can be retired/aligned once `evmts/tevm` ships `1.0.0`.
+   - Track the `viem` pin under `overrides` in `pnpm-workspace.yaml` so it can be retired/aligned once `evmts/tevm` ships `1.0.0`.
 
 6. **Flag Major Issues & Blockers Clearly**
    - Report PR #1 npm Trusted Publishing gate status, cross-repo `viem` override alignment, and any upstream `@tevm/*` / Bun CLI breakage.

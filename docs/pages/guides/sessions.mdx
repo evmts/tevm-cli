@@ -26,27 +26,30 @@ plus an atomic rename. Set `TEVM_SESSION_DIR` to move them elsewhere.
 
 ## A local chain
 
+[Build the CLI from the checkout](/getting-started) and set `TEVM_CLI` as shown there.
+Run the following commands in the same shell.
+
 ```bash
 # Create the session.
-tevm session counter --local --json
+node "$TEVM_CLI" session counter --local --json
 
 # Fund an account.
-tevm set-account \
+node "$TEVM_CLI" set-account \
   --address 0x1000000000000000000000000000000000000001 \
   --balance 1000000000000000000 \
   --session counter --run --json
 
 # Put code at that address.
-tevm set-code \
+node "$TEVM_CLI" set-code \
   --address 0x1000000000000000000000000000000000000001 \
   --bytecode 0x6080604052348015600e575f80fd5b50 \
   --session counter --run --json
 
 # Advance the chain.
-tevm mine --blocks 3 --session counter --run --json
+node "$TEVM_CLI" mine --block-count 3 --session counter --run --json
 
-# Read it all back in a fourth process.
-tevm get-account \
+# Read it all back in a new process.
+node "$TEVM_CLI" get-account \
   --address 0x1000000000000000000000000000000000000001 \
   --session counter --run --json
 ```
@@ -57,7 +60,7 @@ survive because they round-trip through `~/.tevm/sessions/counter.json`.
 ## A forked chain
 
 ```bash
-tevm session optimism \
+node "$TEVM_CLI" session optimism \
   --fork https://mainnet.optimism.io \
   --fork-block 128000000 \
   --json
@@ -67,31 +70,32 @@ Reads that miss the local state fall through to the fork URL; writes stay local.
 the fork block is pinned, the same command produces the same answer next month:
 
 ```bash
-tevm get-balance \
+node "$TEVM_CLI" action get-balance \
   --address 0x4200000000000000000000000000000000000006 \
   --session optimism --run --json
 ```
 
-Omit `--fork-block` and each command forks from whatever the chain's head happens to be
-at that moment — convenient for exploration, useless for a regression test.
+If you omit `--fork-block`, the CLI reads the upstream block number when it creates the
+session and saves that number. Later commands reuse the saved block even if the upstream
+chain advances.
 
 :::tip
-Pin the fork block for anything that runs in CI. An unpinned fork turns a deterministic
-assertion into a flaky one, and the failure will show up weeks later on an unrelated PR.
+Pin the fork block for anything that runs in CI. An explicit block gives every new CI session the
+same starting point. The upstream RPC must retain the requested history.
 :::
 
 ## What is not persisted
 
-Transaction receipts and logs are not saved. When a session is reloaded, the recorded
-block height is restored by mining that many empty blocks — so `tevm get-block-number`
+Transaction receipts and logs are not saved. When a session is reloaded, the CLI mines empty
+blocks to restore the difference between the starting and saved heights — so `tevm get-block-number`
 stays consistent, but `tevm get-transaction` will not find a transaction from an earlier
 process. If you need history, keep the chain alive with [`tevm serve`](/guides/serve)
 instead.
 
 ## Sessions in CI
 
-Give every job its own session directory so parallel jobs cannot collide, and delete it
-at the end:
+After building the CLI in the checkout, give each job its own temporary session
+directory. Supply `RPC_URL` through the job environment.
 
 ```yaml
 - name: EVM checks
@@ -99,8 +103,8 @@ at the end:
     TEVM_SESSION_DIR: ${{ runner.temp }}/tevm-sessions
     TEVM_JSON: 'true'
   run: |
-    npx --yes @tevm/cli@1.0.0-rc.151 session ci --fork "$RPC_URL" --fork-block 128000000
-    npx --yes @tevm/cli@1.0.0-rc.151 get-block-number --session ci --run
+    node packages/tevm-cli/dist/cli.js session ci --fork "$RPC_URL" --fork-block 128000000
+    node packages/tevm-cli/dist/cli.js get-block-number --session ci --run
 ```
 
 `TEVM_JSON=true` is the environment equivalent of `--json`, and `TEVM_SESSION` is the

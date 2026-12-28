@@ -13,27 +13,50 @@ The packages were extracted from
 Git history intact. Core TEVM packages remain independently published npm
 dependencies, so this repository can be versioned and released on its own.
 
-## Install
+## Run from this checkout
 
-Install the main CLI globally:
+Use Node.js 26.15.1 and pnpm 12.30.1 at the repository root. The current
+checkout provides a `tevm` binary. The published `@tevm/cli@0.0.0` exposes
+`create-tevm-app`, and `@tevm/cli@1.0.0-rc.151` exposes `cli`. Build locally to
+use the command set and dependency versions in this repository.
 
 ```sh
-npm install --global @tevm/cli
-tevm --help
+pnpm install --frozen-lockfile
+pnpm --filter @tevm/cli build
+export TEVM_CLI="$PWD/packages/tevm-cli/dist/cli.js"
+node "$TEVM_CLI" --version
+node "$TEVM_CLI" session local --local --json
 ```
 
-Run a TEVM TypeScript script with Bun:
+In the same shell, substitute `node "$TEVM_CLI"` for `tevm` in the
+[CLI examples](packages/tevm-cli/readme.md). For a Bun script, run the
+[local runner](packages/tevm-run/readme.md) against the included Solidity example.
 
 ```sh
-npm install --global tevm-run
-tevm-run ./script.ts
+export TEVM_RUNNER="$PWD/packages/tevm-run/src/tevm-run.js"
+(cd packages/tevm-run && bun "$TEVM_RUNNER" ./example/example.ts)
 ```
 
-You can also run either tool without a global install:
+The included example reads `20n` from `SimpleContract.get()`.
+
+## Test the packed CLI outside the workspace
+
+After building the checkout, run these commands from the repository root.
+The isolated npm project uses the versions from the workspace lockfile.
+With `@tevm/evm@1.0.0-next.148`, a fresh install can select
+`@ethereumjs/evm@10.2.0`, which no longer exports `EOFContainer`. That stops
+the CLI before even `--help` can run.
 
 ```sh
-pnpm dlx @tevm/cli --help
-bunx tevm-run ./script.ts
+consumer=$(mktemp -d) &&
+archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer") &&
+(
+  cd "$consumer" &&
+  npm init -y &&
+  npm install --ignore-scripts --save-exact "./$archive" @ethereumjs/evm@10.1.2 @ethereumjs/vm@10.1.2 viem@2.46.0 &&
+  ./node_modules/.bin/tevm --version &&
+  TEVM_SESSION_DIR="$consumer/sessions" ./node_modules/.bin/tevm session local --local --json
+)
 ```
 
 ## Development
@@ -63,6 +86,7 @@ maintainer invariants, security boundaries, and `jj` workflow conventions.
 | Unit + e2e | `pnpm test` | Both packages. `tevm-cli` builds first, then spawns the real `tevm` binary (`src/tests/`); `tevm-run` spawns the real `tevm-run` binary (`src/tevm-run.spec.ts`). |
 | CLI e2e only | `pnpm --filter @tevm/cli test:e2e` | `--help`, `--version`, unknown commands, missing `--session` names, bad sessions, plus full session, deploy, and `serve` flows. |
 | Adversarial Fuzz | `pnpm test:fuzz` | Deterministic 750-trial adversarial CLI args/flags/ports/RPC-URLs/injection fuzzer (`scripts/fuzz.mjs`) plus 5,000-run `fast-check` suites for `@tevm/cli` and `tevm-run`. |
+| Tooling regressions | `node --test scripts/tooling.test.mjs` | After building the CLI, check benchmark output and verify that dropped script arguments fail the fuzz suite. |
 | Benchmarks | `pnpm bench` | Reproducible warmup + `p50`/`p95`/`p99`/`IQR`/`ops/s` microbenchmarks (`bench/run.mjs`) measuring CLI option parsing, session helpers, JSON envelope serialization, and `tevm-run` dispatch throughput (`-- --smoke` for CI). |
 | Vitest Benchmarks | `pnpm bench:vitest` | Per-package Vitest benchmark suites for `@tevm/cli` and `tevm-run`. |
 
@@ -104,8 +128,24 @@ MIT
 | Gate | Command | Coverage |
 | --- | --- | --- |
 | Unit and integration | `pnpm test` | Exercises both binaries, persisted sessions, Solidity imports and pinned-chain RPC responses. Configure the mainnet and Optimism RPC variables for live tests in CI. |
-| JSON mode | `(cd verify/lean && lake build) && node verify/differential.mjs` | After building the CLI, compares the Lean model with normal and error output on 5,602 argument vectors. |
-| SMT | `python3 verify/smt/run_smt_suite.py` | Checks 4 production file digests, then asks Z3 for satisfiable premises and an unsatisfiable counterexample for each of 3 models. The path model assumes POSIX mkdtemp semantics. |
+| JSON mode | `(cd verify/lean && lake build) && node verify/differential.mjs` | After building the CLI, checks JSON mode against the Lean model, error routing and JSON error envelopes across 5,602 argument vectors. Also compares 1,024 runner argument vectors with the Lean model. |
+| SMT | `python3 verify/smt/run_smt_suite.py` | Checks 6 production file digests, then asks Z3 for satisfiable premises and an unsatisfiable counterexample for each of 5 models. The path model assumes POSIX mkdtemp semantics. |
 | Runtime boundaries | `python3 scripts/check-safety-audit.py` | Reconciles 30 reviewed runtime file hashes in [SAFETY.md](SAFETY.md) against the production scanner. |
 | Fuzzing | `pnpm test:fuzz` | Exercises CLI options, session names, JSON envelopes and script argument forwarding. |
 | Benchmarks | `pnpm bench -- --json` | Checks expected outputs before timing 7 workloads. Reports p50, p95, p99, IQR and operations per second. |
+
+## Tested behavior
+
+The fuzz runner rejects trial counts outside the safe integer range. For example, `node scripts/fuzz.mjs --trials 9007199254740993` exits with status 1 and reports the original value even before you build the CLI.
+
+The [tooling tests](scripts/tooling.test.mjs) run the benchmark reporter and check that each workload includes its interquartile range. They also check that fuzz seeds cover the unsigned 32-bit range and that a dropped argument fails the fuzz run.
+
+Run from the repository root.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --filter @tevm/cli build
+node --test --test-concurrency=1 scripts/tooling.test.mjs scripts/check-dependencies.test.mjs
+```
+
+If you change a linked test, update this guide in the same change. [How Smithers checks changes](https://github.com/smithersai/action/blob/201f5da6e2334d60b13ad220f33c391a5403cbab/docs/impact.md)

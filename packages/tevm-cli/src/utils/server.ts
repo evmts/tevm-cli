@@ -28,16 +28,10 @@ import { http } from '@tevm/jsonrpc'
 import { createMemoryClient, type MemoryClient } from '@tevm/memory-client'
 import type { BlockTag } from '@tevm/utils'
 import { createLoggingRequestProxy } from '../stores/logStore.js'
+import { isJsonRpcRequest, type JsonRpcRequest } from './json-rpc-request.js'
 
 const blockTags = new Set<BlockTag>(['earliest', 'finalized', 'latest', 'pending', 'safe'])
 const maxRequestBodySize = 1024 * 1024
-
-type JsonRpcRequest = {
-	jsonrpc?: '2.0'
-	id?: string | number | null
-	method: string
-	params?: unknown
-}
 
 const writeJson = (response: ServerResponse, status: number, value: unknown) => {
 	response.writeHead(status, { 'Content-Type': 'application/json' })
@@ -59,11 +53,12 @@ const readRequestBody = (request: IncomingMessage) =>
 		request.on('error', reject)
 	})
 
-const isJsonRpcRequest = (value: unknown): value is JsonRpcRequest =>
-	typeof value === 'object' &&
-	value !== null &&
-	'method' in value &&
-	typeof (value as { method?: unknown }).method === 'string'
+const invalidRequest = () => ({
+	jsonrpc: '2.0' as const,
+	id: null,
+	method: 'unknown',
+	error: { code: -32600, message: 'Invalid Request' },
+})
 
 const handleJsonRpcRequest = async (client: MemoryClient, request: JsonRpcRequest) => {
 	try {
@@ -75,7 +70,7 @@ const handleJsonRpcRequest = async (client: MemoryClient, request: JsonRpcReques
 			jsonrpc: '2.0' as const,
 			...(request.id === undefined ? {} : { id: request.id }),
 			method: request.method,
-			result,
+			result: result ?? null,
 		}
 	} catch (error) {
 		const code =
@@ -117,17 +112,18 @@ const createJsonRpcServer = (client: MemoryClient, allowedOrigin?: string) =>
 		try {
 			const parsed = JSON.parse(await readRequestBody(request)) as unknown
 			if (Array.isArray(parsed)) {
-				if (parsed.length === 0 || !parsed.every(isJsonRpcRequest)) {
-					writeJson(response, 400, {
-						jsonrpc: '2.0',
-						id: null,
-						method: 'unknown',
-						error: { code: -32600, message: 'Invalid Request' },
-					})
+				if (parsed.length === 0) {
+					writeJson(response, 400, invalidRequest())
 					return
 				}
-				const results = await Promise.all(parsed.map((item) => handleJsonRpcRequest(client, item)))
-				const responses = results.filter((_, index) => parsed[index]?.id !== undefined)
+				const results = await Promise.all(
+					parsed.map(async (item: unknown) => {
+						if (!isJsonRpcRequest(item)) return invalidRequest()
+						const result = await handleJsonRpcRequest(client, item)
+						return item.id === undefined ? undefined : result
+					}),
+				)
+				const responses = results.filter((item) => item !== undefined)
 				if (responses.length === 0) {
 					response.writeHead(204)
 					response.end()
@@ -137,15 +133,9 @@ const createJsonRpcServer = (client: MemoryClient, allowedOrigin?: string) =>
 				return
 			}
 			if (!isJsonRpcRequest(parsed)) {
-				writeJson(response, 400, {
-					jsonrpc: '2.0',
-					id: null,
-					method: 'unknown',
-					error: { code: -32600, message: 'Invalid Request' },
-				})
+				writeJson(response, 400, invalidRequest())
 				return
 			}
-
 			const result = await handleJsonRpcRequest(client, parsed)
 			if (parsed.id === undefined) {
 				response.writeHead(204)
@@ -203,6 +193,7 @@ export async function initializeServer({
 	host,
 	chainId,
 	verbose,
+	json = false,
 	fork,
 	forkBlockNumber,
 	loggingLevel,
@@ -215,8 +206,9 @@ export async function initializeServer({
 	forkBlockNumber: string
 	loggingLevel: string
 	verbose: boolean
+	json?: boolean
 	allowOrigin?: string
-}): Promise<{ client: MemoryClient; server: HttpServer }> {
+}): Promise<{ client: MemoryClient; server: HttpServer; chainId: string }> {
 	const allowedOrigin = allowOrigin === undefined ? undefined : parseAllowedOrigin(allowOrigin)
 	const chains: Record<number, any> = {
 		[base.id]: base,
@@ -239,7 +231,7 @@ export async function initializeServer({
 		[scroll.id]: scroll,
 	}
 
-	const chain = chains[parseInt(chainId, 10)]
+	const chain = /^\d+$/.test(chainId) ? chains[Number(chainId)] : undefined
 
 	if (!chain) {
 		throw new Error(
@@ -261,27 +253,31 @@ export async function initializeServer({
 	if (verbose) {
 		// Create a proxy around the request function
 		const originalRequest = client.request
-		client.request = createLoggingRequestProxy(originalRequest, verbose)
+		client.request = createLoggingRequestProxy(originalRequest, verbose, json)
 	}
 
 	// Create and start the server
 	const server = createJsonRpcServer(client, allowedOrigin)
 
-	// Handle graceful shutdown
-	const handleShutdown = () => {
-		server.close()
-		process.exit(0)
-	}
-
-	process.on('SIGINT', handleShutdown)
-	process.on('SIGTERM', handleShutdown)
-
-	await new Promise<void>((resolve) => {
+	await new Promise<void>((resolve, reject) => {
+		server.once('error', reject)
 		server.listen(port, host, () => {
+			server.off('error', reject)
 			resolve()
 		})
 	})
 
+	const handleShutdown = () => {
+		server.close()
+		process.exit(0)
+	}
+	process.on('SIGINT', handleShutdown)
+	process.on('SIGTERM', handleShutdown)
+	server.once('close', () => {
+		process.off('SIGINT', handleShutdown)
+		process.off('SIGTERM', handleShutdown)
+	})
+
 	// Return the client and server for use by action components
-	return { client, server }
+	return { client, server, chainId: String(chain.id) }
 }

@@ -4,13 +4,14 @@
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`. They create their own local prerequisites or use the named public endpoint, so no hidden process is required.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm session docs --local --json
-tevm set-account --address 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 --balance 1000000000000000000 --nonce 0 --session docs --run --json
-tevm action send-raw-transaction --serialized-transaction 0x02f86c82038480843b9aca0084773594008252089410000000000000000000000000000000000000010180c001a0f449737ed1e3fcc388aeafc1ff3f947808bc8835cb57e97b7b16401d4fa8537ba0517506d8ab807b8253c682173dfda9aed830cb27bad12683a626c8b6aeecc738 --session docs --run --json
+node "$TEVM_CLI" session docs --local --json
+node "$TEVM_CLI" set-account --address 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 --balance 1000000000000000000 --nonce 0 --session docs --run --json
+node "$TEVM_CLI" action send-raw-transaction --serialized-transaction 0x02f86c82038480843b9aca0084773594008252089410000000000000000000000000000000000000010180c001a0f449737ed1e3fcc388aeafc1ff3f947808bc8835cb57e97b7b16401d4fa8537ba0517506d8ab807b8253c682173dfda9aed830cb27bad12683a626c8b6aeecc738 --session docs --run --json
 ```
 
 Output captured from the final command:

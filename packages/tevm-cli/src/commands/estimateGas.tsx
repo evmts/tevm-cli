@@ -61,7 +61,7 @@ export const options = z.object({
 		),
 
 	value: z
-		.bigint()
+		.string()
 		.optional()
 		.describe(
 			option({
@@ -70,7 +70,7 @@ export const options = z.object({
 		),
 
 	gas: z
-		.bigint()
+		.string()
 		.optional()
 		.describe(
 			option({
@@ -79,7 +79,7 @@ export const options = z.object({
 		),
 
 	gasPrice: z
-		.bigint()
+		.string()
 		.optional()
 		.describe(
 			option({
@@ -88,7 +88,7 @@ export const options = z.object({
 		),
 
 	maxFeePerGas: z
-		.bigint()
+		.string()
 		.optional()
 		.describe(
 			option({
@@ -97,7 +97,7 @@ export const options = z.object({
 		),
 
 	maxPriorityFeePerGas: z
-		.bigint()
+		.string()
 		.optional()
 		.describe(
 			option({
@@ -162,22 +162,13 @@ const defaultValues: Record<string, any> = {
 	data: '0x', // Empty calldata
 	value: '0', // Zero ETH
 	gas: '100000', // 100k gas limit
-	gasPrice: '1000000000', // 1 gwei
 	rpc: 'http://localhost:8545',
 	blockTag: 'latest',
 }
 
-// Helper function to parse BigInt values
-const safeBigInt = (value?: string | bigint): bigint | undefined => {
-	if (value === undefined) return undefined
-	if (typeof value === 'bigint') return value
-
-	try {
-		return BigInt(value)
-	} catch (_e) {
-		console.warn(`Could not convert "${value}" to BigInt`)
-		return undefined
-	}
+const parseQuantity = (value: string): bigint => {
+	if (!/^(?:[0-9]+|0x[0-9a-f]+)$/i.test(value)) throw new Error(`Invalid gas or wei quantity "${value}"`)
+	return BigInt(value)
 }
 
 export default function EstimateGas({ options }: Props) {
@@ -196,25 +187,13 @@ export default function EstimateGas({ options }: Props) {
 				data: enhancedOptions['data'] || defaultValues['data'],
 			}
 
-			// Convert numeric values to BigInt
-			if (enhancedOptions['value'] !== undefined) {
-				params['value'] = safeBigInt(enhancedOptions['value'])
+			// Pastel supplies CLI values as strings. Preserve precision through conversion.
+			for (const field of ['value', 'gas', 'gasPrice', 'maxFeePerGas', 'maxPriorityFeePerGas']) {
+				if (enhancedOptions[field] !== undefined) params[field] = parseQuantity(enhancedOptions[field])
 			}
-
-			if (enhancedOptions['gas'] !== undefined) {
-				params['gas'] = safeBigInt(enhancedOptions['gas'])
-			}
-
-			if (enhancedOptions['gasPrice'] !== undefined) {
-				params['gasPrice'] = safeBigInt(enhancedOptions['gasPrice'])
-			}
-
-			if (enhancedOptions['maxFeePerGas'] !== undefined) {
-				params['maxFeePerGas'] = safeBigInt(enhancedOptions['maxFeePerGas'])
-			}
-
-			if (enhancedOptions['maxPriorityFeePerGas'] !== undefined) {
-				params['maxPriorityFeePerGas'] = safeBigInt(enhancedOptions['maxPriorityFeePerGas'])
+			// A legacy gas price conflicts with EIP-1559 fee fields.
+			if (params['maxFeePerGas'] === undefined && params['maxPriorityFeePerGas'] === undefined) {
+				params['gasPrice'] ??= 1000000000n
 			}
 
 			// Add block parameters

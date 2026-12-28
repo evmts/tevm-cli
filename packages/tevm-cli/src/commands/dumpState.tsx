@@ -101,11 +101,11 @@ export default function DumpState({ options }: Props) {
 		},
 
 		// Inlined executeAction function
-		executeAction: async (client: any, params: DumpStateParams): Promise<DumpStateResult> => {
+		executeAction: async (client, params, resolvedOptions): Promise<DumpStateResult> => {
 			const result = await client.tevmDumpState(params)
 
-			const outputFile = options.outputFile
-			if (outputFile && result.state) {
+			const outputFile = resolvedOptions['outputFile']
+			if (typeof outputFile === 'string' && outputFile && result.state) {
 				try {
 					writeFileSync(outputFile, `${JSON.stringify(result.state, null, 2)}\n`)
 				} catch (error) {

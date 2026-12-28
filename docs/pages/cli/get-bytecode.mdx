@@ -4,11 +4,12 @@
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`. They create their own local prerequisites or use the named public endpoint, so no hidden process is required.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm session docs --local --json
+node "$TEVM_CLI" session docs --local --json
 mkdir -p src
 cat > src/Counter.sol <<'SOLIDITY'
 // SPDX-License-Identifier: MIT
@@ -25,12 +26,12 @@ contract Counter {
     }
 }
 SOLIDITY
-tevm compile --json
+node "$TEVM_CLI" compile --json
 jq '.abi' artifacts/Counter.json > artifacts/Counter.abi.json
-tevm set-account --address 0x1000000000000000000000000000000000000001 --balance 1000000000000000000 --session docs --run --json
-tevm set-code --address 0x1000000000000000000000000000000000000001 --bytecode "$(jq -r '.deployedBytecode' artifacts/Counter.json)" --session docs --run --json
-tevm set-storage-at --address 0x1000000000000000000000000000000000000001 --index 0x0 --value 0x2a --session docs --run --json
-tevm get-bytecode --address 0x1000000000000000000000000000000000000001 --session docs --run --json
+node "$TEVM_CLI" set-account --address 0x1000000000000000000000000000000000000001 --balance 1000000000000000000 --session docs --run --json
+node "$TEVM_CLI" set-code --address 0x1000000000000000000000000000000000000001 --bytecode "$(jq -r '.deployedBytecode' artifacts/Counter.json)" --session docs --run --json
+node "$TEVM_CLI" set-storage-at --address 0x1000000000000000000000000000000000000001 --index 0x0 --value 0x2a --session docs --run --json
+node "$TEVM_CLI" get-bytecode --address 0x1000000000000000000000000000000000000001 --session docs --run --json
 ```
 
 Output captured from the final command:
@@ -43,6 +44,14 @@ Output captured from the final command:
   "session": "docs"
 }
 ```
+
+## Reading an earlier block
+
+In a named session, `latest` and the current height include local overrides. Use
+`--block-number` for an earlier upstream block at or below the fork height.
+The fork endpoint must retain that history. Sessions save only the latest local
+state, so the CLI rejects requests for intermediate local heights, future blocks,
+or tags other than `latest`. Choose either a block number or a tag.
 
 ## Arguments and flags
 

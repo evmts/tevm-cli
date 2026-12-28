@@ -22,6 +22,7 @@ export const runArgs = (scriptPath, positionals) => [
 	'run',
 	`--config=${resolveConfigPath()}`,
 	'--install=fallback',
-	scriptPath,
+	// Keep a bare dash for stdin. Other leading dashes introduce filenames, not Bun options.
+	scriptPath.startsWith('-') && scriptPath !== '-' ? `./${scriptPath}` : scriptPath,
 	...positionals,
 ]

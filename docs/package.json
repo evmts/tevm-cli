@@ -6,8 +6,8 @@
 	"description": "Documentation site for @tevm/cli and tevm-run",
 	"scripts": {
 		"dev": "vocs dev",
-		"build": "vocs build",
-		"build:app": "vocs build",
+		"build": "vocs build && node --experimental-vm-modules ../bench/frontend.mjs",
+		"build:app": "pnpm run build",
 		"preview": "vocs preview"
 	},
 	"dependencies": {

@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs'
 import path, { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { createSeededRng, readIntFlag } from './fuzz-options.mjs'
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
 	console.log(`fuzz — Adversarial CLI args, flags, ports, RPC URLs & injection fuzzer
@@ -26,16 +27,6 @@ Options:
   --seed <u32>   Deterministic PRNG seed (default: 0x7e7c1101)
   -h, --help     Show this help message`)
 	process.exit(0)
-}
-
-function readIntFlag(name, fallback) {
-	const idx = process.argv.indexOf(name)
-	if (idx === -1) return fallback
-	const parsed = Number(process.argv[idx + 1])
-	if (!Number.isInteger(parsed) || parsed < 1) {
-		throw new Error(`Invalid ${name} value: ${String(process.argv[idx + 1])}`)
-	}
-	return parsed
 }
 
 const TRIALS = readIntFlag('--trials', 750)
@@ -61,18 +52,9 @@ const { options: serveOptions } = await import(
 const { parseArgs } = await import(pathToFileURL(resolve(ROOT, 'packages/tevm-run/src/parseArgs.js')).href)
 const { runArgs } = await import(pathToFileURL(resolve(ROOT, 'packages/tevm-run/src/runArgs.js')).href)
 
-function createSeededRng(seed) {
-	let state = seed >>> 0
-	return () => {
-		state = (state + 0x6d2b79f5) >>> 0
-		let t = Math.imul(state ^ (state >>> 15), 1 | state)
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-	}
-}
-
 function assert(cond, msg) {
 	if (!cond) throw new Error(`FUZZ INVARIANT VIOLATION: ${msg}`)
+	assertions++
 }
 
 const INJECTION_PAYLOADS = [
@@ -172,30 +154,38 @@ try {
 			argv.push('--session', sessionVal)
 		}
 
-		try {
-			const res = normalizeGlobalOptions(argv)
-			assert(Array.isArray(res.argv), `trial ${t}: argv must be an array`)
-			assert(typeof res.json === 'boolean', `trial ${t}: json must be boolean`)
-			assert(res.argv[0] === 'node' && res.argv[1] === 'tevm', `trial ${t}: argv prefix preserved`)
-			// All base arguments remain intact without shell splitting
-			for (const token of baseArgs) {
-				assert(res.argv.includes(token), `trial ${t}: base arg lost: ${token}`)
+		if (omitSessionValue || (!inlineSession && sessionVal.startsWith('-'))) {
+			let err
+			try {
+				normalizeGlobalOptions(argv)
+			} catch (error) {
+				err = error
 			}
-			assertions += 3
-		} catch (err) {
-			assert(err instanceof Error, `trial ${t}: normalizeGlobalOptions threw non-Error`)
-			assert(err.message.includes('--session requires a name'), `trial ${t}: unexpected error: ${err.message}`)
+			assert(err instanceof Error && err.message === '--session requires a name', `trial ${t}: expected session error`)
 			const rendered = formatGlobalOptionsError(argv, err)
 			if (useJson) {
 				const parsed = JSON.parse(rendered.text)
 				assert(
-					parsed.ok === false && typeof parsed.error?.message === 'string',
+					rendered.stream === 'stdout' &&
+						parsed.ok === false &&
+						parsed.command === cmd &&
+						parsed.error?.message === err.message,
 					`trial ${t}: invalid JSON error envelope`,
 				)
 			} else {
 				assert(rendered.stream === 'stderr' && rendered.text.startsWith('error: '), `trial ${t}: invalid stderr format`)
 			}
-			assertions += 3
+		} else {
+			const res = normalizeGlobalOptions(argv)
+			assert(res.json === useJson, `trial ${t}: unexpected JSON mode`)
+			assert(res.session === sessionVal, `trial ${t}: session value changed`)
+			const expected = ['node', 'tevm', ...baseArgs]
+			assert(
+				Array.isArray(res.argv) &&
+					res.argv.length === expected.length &&
+					expected.every((arg, i) => res.argv[i] === arg),
+				`trial ${t}: normalized arguments changed`,
+			)
 		}
 
 		// 2. Session path confinement against path traversal & command-injection payloads
@@ -206,14 +196,12 @@ try {
 			assert(/^[a-zA-Z0-9._-]+$/.test(candidateSession), `trial ${t}: invalid session accepted: ${candidateSession}`)
 			assert(!candidateSession.includes('..') || path.dirname(resolved) === sessionDir, `trial ${t}: path escaped dir`)
 			assert(path.dirname(resolved) === sessionDir, `trial ${t}: session path escaped ${sessionDir}: ${resolved}`)
-			assertions += 2
 		} catch (err) {
 			assert(err instanceof Error, `trial ${t}: getSessionPath threw non-Error`)
 			assert(
 				err.message.includes('Session names may contain only'),
 				`trial ${t}: unexpected session error: ${err.message}`,
 			)
-			assertions += 2
 		}
 
 		// 3. Session block number strict canonical decimal parser
@@ -238,7 +226,6 @@ try {
 			}
 			assert(threw, `trial ${t}: non-canonical block accepted: ${blockCand}`)
 		}
-		assertions += 1
 
 		// 4. Serve options Zod schema validation across randomized ports & fork RPC URLs
 		const serveParse = serveOptions.safeParse({
@@ -255,13 +242,23 @@ try {
 		} else {
 			assert(serveParse.success === false, `trial ${t}: non-finite/string port must fail Zod number schema`)
 		}
-		assertions += 1
 
 		// 5. tevm-run parseArgs & runArgs dispatch safety (pure argv array, zero shell concatenation)
 		const scriptCandidate = rng() < 0.5 ? `./scripts/job-${t}.ts` : rng() < 0.5 ? `${payload}.ts` : `--unknown-${t}`
 		const forwarded = [rpc, payload, '--port', String(port)]
 		const rawRunArgv = ['bun', '/usr/local/bin/tevm-run', scriptCandidate, ...forwarded]
-		try {
+		if (scriptCandidate.startsWith('-')) {
+			let rejection
+			try {
+				parseArgs(rawRunArgv)
+			} catch (err) {
+				rejection = err
+			}
+			assert(
+				rejection instanceof TypeError && rejection.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION',
+				`trial ${t}: expected unknown option rejection for ${scriptCandidate}`,
+			)
+		} else {
 			const parsed = parseArgs(rawRunArgv)
 			assert(parsed.positionals[0] === scriptCandidate, `trial ${t}: scriptPath mismatch`)
 			assert(parsed.positionals.length === 1 + forwarded.length, `trial ${t}: forwarded count mismatch`)
@@ -272,10 +269,7 @@ try {
 			for (let k = 0; k < forwarded.length; k++) {
 				assert(bunArgs[4 + k] === forwarded[k], `trial ${t}: forwarded arg ${k} mutated`)
 			}
-			assertions += 4
-		} catch (err) {
-			assert(err instanceof Error, `trial ${t}: tevm-run parseArgs threw non-Error`)
-			assertions += 1
+			assert(bunArgs.length === 4 + forwarded.length, `trial ${t}: unexpected extra arguments in dispatch`)
 		}
 
 		// 6. JSON envelope serialization resilience with BigInt, injection strings, and storage normalization
@@ -293,9 +287,8 @@ try {
 			})
 			const slotVal = norm.state['0x01'].storage['0x00']
 			assert(/^0x[0-9a-fA-F]{64}$/.test(slotVal), `trial ${t}: normalized storage word not 32 bytes: ${slotVal}`)
-			assertions += 1
+			assert(BigInt(slotVal) === BigInt(t + 1), `trial ${t}: storage value changed during normalization`)
 		}
-		assertions += 2
 	}
 } finally {
 	console.error = origConsoleError

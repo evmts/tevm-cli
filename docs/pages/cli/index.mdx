@@ -1,29 +1,37 @@
 # Tevm CLI
 
-The Tevm CLI exposes rc.151 node actions, contract tools, state controls, and Solidity compilation as shell commands. Reach for it when a one-off command or script is more direct than creating a JavaScript client.
+The Tevm CLI exposes node actions, contract tools, state controls and Solidity compilation as shell commands.
 
 ## Install and create a local session
 
+Follow the [checkout setup](/getting-started) first. Use `node "$TEVM_CLI"`
+for the `tevm` command in the reference pages.
+
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm --version
-tevm session docs --local --json
+node "$TEVM_CLI" session docs --local --json
 ```
 
-```text
-1.0.0-rc.151
+For a new local session, the output looks like this. The timestamp and
+file path depend on when and where you run the command.
+
+```json
 {
   "ok": true,
   "command": "session",
   "result": {
     "version": 1,
-    "name": "docs"
+    "name": "docs",
+    "blockNumber": "0",
+    "updatedAt": "2026-07-29T03:38:03.593Z",
+    "path": "/root/.tevm/sessions/docs.json"
   },
   "session": "docs"
 }
 ```
 
-A named session reloads and persists local state between commands. Use `--run` to skip the interactive editor and `--json` for the stable `{ ok, command, result, session }` envelope.
+A named session reloads and persists local state between commands. Running the
+same command again [reads the existing session](/cli/session) and omits `result.path`.
+Use `--run` to skip the interactive editor and `--json` for the stable `{ ok, command, result, session }` envelope.
 
 ## Global options
 

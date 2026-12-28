@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Box, Text, useInput } from 'ink'
+import { Box, Text, useApp, useInput } from 'ink'
 import Spinner from 'ink-spinner'
 import { option } from 'pastel'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import zod from 'zod'
 // Import refactored components
 import ActionTab from '../components/ActionTab.js'
@@ -101,9 +101,6 @@ export default function Serve({ options }: Props) {
 	const [isInteractive, setIsInteractive] = useState(false)
 	const json = process.env['TEVM_JSON'] === 'true'
 
-	// Generate the RPC URL for the local server
-	const rpcUrl = `http://${options.host}:${options.port}`
-
 	// Define tabs with action components
 	const tabs = [
 		{ name: 'Home', component: null }, // Home tab - use server info display
@@ -129,7 +126,7 @@ export default function Serve({ options }: Props) {
 	]
 
 	// Use React Query to start and manage the server
-	const { isLoading, isError, error } = useQuery({
+	const { data, isPending, isError, error } = useQuery({
 		queryKey: ['server', options],
 		queryFn: async () => {
 			return initializeServer({
@@ -141,6 +138,7 @@ export default function Serve({ options }: Props) {
 				loggingLevel: options.loggingLevel,
 				verbose: options.verbose,
 				allowOrigin: options.allowOrigin,
+				json,
 			})
 		},
 		retry: false,
@@ -150,6 +148,29 @@ export default function Serve({ options }: Props) {
 		staleTime: Infinity,
 		gcTime: 0,
 	})
+
+	const address = data?.server.address()
+	const port = address && typeof address !== 'string' ? address.port : options.port
+	const host = options.host.includes(':') ? `[${options.host}]` : options.host
+	const rpcUrl = `http://${host}:${port}`
+	const { exit } = useApp()
+	useEffect(() => {
+		if (!isError || json) return
+		process.exitCode = 1
+		exit()
+	}, [isError, json, exit])
+
+	// The memory client and its subcomponents create their own stdout loggers. Keep the
+	// original writer for the response and redirect diagnostics before the query starts.
+	const [writeResponse] = useState(() => process.stdout.write.bind(process.stdout))
+	useLayoutEffect(() => {
+		if (!json || isError) return
+		const original = process.stdout.write
+		process.stdout.write = process.stderr.write.bind(process.stderr)
+		return () => {
+			process.stdout.write = original
+		}
+	}, [json, isError])
 
 	// Handle keyboard navigation and interaction
 	useInput(
@@ -163,7 +184,7 @@ export default function Serve({ options }: Props) {
 			}
 
 			// Tab navigation when not in interactive mode
-			if (key.tab || key.rightArrow) {
+			if ((key.tab && !key.shift) || key.rightArrow) {
 				setActiveTab((prev) => (prev + 1) % tabs.length)
 			} else if ((key.shift && key.tab) || key.leftArrow) {
 				setActiveTab((prev) => (prev - 1 + tabs.length) % tabs.length)
@@ -176,7 +197,7 @@ export default function Serve({ options }: Props) {
 	)
 
 	// Display loading state while server is starting
-	if (isLoading) {
+	if (isPending) {
 		if (json) {
 			return null
 		}
@@ -195,7 +216,7 @@ export default function Serve({ options }: Props) {
 	// Display error state if server failed to start
 	if (isError) {
 		if (json) {
-			return <RawOutput value={formatJsonFailure('serve', error)} exitCode={1} />
+			return <RawOutput write={writeResponse} value={formatJsonFailure('serve', error)} exitCode={1} />
 		}
 		return (
 			<Box flexDirection="column">
@@ -207,9 +228,10 @@ export default function Serve({ options }: Props) {
 	if (json) {
 		return (
 			<RawOutput
+				write={writeResponse}
 				value={formatJsonSuccess('serve', {
 					rpcUrl,
-					chainId: options.chainId,
+					chainId: data.chainId,
 					fork: options.fork ?? null,
 				})}
 				exitOnWrite={false}
@@ -222,13 +244,7 @@ export default function Serve({ options }: Props) {
 		// Home tab content - server info
 		if (activeTab === 0) {
 			return (
-				<HomeTab
-					host={options.host}
-					port={options.port}
-					chainId={options.chainId}
-					fork={options.fork}
-					verbose={options.verbose}
-				/>
+				<HomeTab host={options.host} port={port} chainId={data.chainId} fork={options.fork} verbose={options.verbose} />
 			)
 		}
 

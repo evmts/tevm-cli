@@ -6,11 +6,12 @@ of CLI invocations behave like one continuous chain.
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm session docs --local --json
+node "$TEVM_CLI" session docs --local --json
 ```
 
 ```json
@@ -66,7 +67,7 @@ job should get its own directory:
 
 ```bash
 export TEVM_SESSION_DIR="$RUNNER_TEMP/tevm-sessions"
-tevm session ci --local --json
+node "$TEVM_CLI" session ci --local --json
 ```
 
 A session file records the fork URL, the pinned fork block, the block height, and the
@@ -75,7 +76,7 @@ dumped account/storage state. Deleting the file resets the chain.
 ## Forked sessions
 
 ```bash
-tevm session optimism \
+node "$TEVM_CLI" session optimism \
   --fork https://mainnet.optimism.io \
   --fork-block 128000000 \
   --json

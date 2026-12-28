@@ -45,7 +45,7 @@ The shape is stable across every command:
 | --- | --- | --- |
 | `ok` | `boolean` | Discriminant. Check this first. |
 | `command` | `string` | The command that produced the envelope, kebab-cased. |
-| `result` | `unknown` | Present when `ok` is `true`. Shape is command-specific. |
+| `result` | `unknown` | Present when `ok` is `true`. An ENS lookup with no record can return `null`. Actions with no return value emit `{}`. |
 | `error.message` | `string` | Present when `ok` is `false`. |
 | `session` | `string` | Present only when a session was in use. |
 

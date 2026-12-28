@@ -93,7 +93,7 @@ export default function CliAction({
 	}
 
 	// Priority 4: Show just the result
-	if (formattedResult) {
+	if (formattedResult !== undefined) {
 		if (isJson) {
 			return <RawOutput value={formattedResult} />
 		}

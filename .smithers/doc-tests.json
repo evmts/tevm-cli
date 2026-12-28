@@ -1,0 +1,8 @@
+{
+	"README.md": ["scripts/tooling.test.mjs", "scripts/check-dependencies.test.mjs"],
+	"SAFETY.md": ["packages/tevm-cli/src/stores/logStore.spec.ts", "packages/tevm-cli/src/tests/serve-json-rpc.spec.ts"],
+	"docs/pages/guides/serve.mdx": [
+		"packages/tevm-cli/src/stores/logStore.spec.ts",
+		"packages/tevm-cli/src/tests/serve-json-rpc.spec.ts"
+	]
+}

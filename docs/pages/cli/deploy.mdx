@@ -4,11 +4,12 @@
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`. They create their own local prerequisites or use the named public endpoint, so no hidden process is required.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm session docs --local --json
+node "$TEVM_CLI" session docs --local --json
 mkdir -p src
 cat > src/Counter.sol <<'SOLIDITY'
 // SPDX-License-Identifier: MIT
@@ -25,12 +26,12 @@ contract Counter {
     }
 }
 SOLIDITY
-tevm compile --json
+node "$TEVM_CLI" compile --json
 jq '.abi' artifacts/Counter.json > artifacts/Counter.abi.json
-tevm set-account --address 0x1000000000000000000000000000000000000001 --balance 1000000000000000000 --session docs --run --json
-tevm set-code --address 0x1000000000000000000000000000000000000001 --bytecode "$(jq -r '.deployedBytecode' artifacts/Counter.json)" --session docs --run --json
-tevm set-storage-at --address 0x1000000000000000000000000000000000000001 --index 0x0 --value 0x2a --session docs --run --json
-tevm deploy --bytecode 0x6080604052348015600e575f5ffd5b5060e48061001b5f395ff3fe6080604052348015600e575f5ffd5b50600436106030575f3560e01c80633fb5c1cb1460345780638381f58a146045575b5f5ffd5b6043603f3660046098565b605e565b005b604c5f5481565b60405190815260200160405180910390f35b5f8190556040518181527f2fd81fd19d3c5c4b396dd13f451dafc8bcac1b3094c49c5fa90e68456323f0e39060200160405180910390a150565b5f6020828403121560a7575f5ffd5b503591905056fea26469706673582212203ef1a75b09ee91fb7f995d62885094508a883f40d776c10ba4f1d1427a64bd8b64736f6c63430008230033 --abi artifacts/Counter.abi.json --args [] --skip-balance --session docs --run --json
+node "$TEVM_CLI" set-account --address 0x1000000000000000000000000000000000000001 --balance 1000000000000000000 --session docs --run --json
+node "$TEVM_CLI" set-code --address 0x1000000000000000000000000000000000000001 --bytecode "$(jq -r '.deployedBytecode' artifacts/Counter.json)" --session docs --run --json
+node "$TEVM_CLI" set-storage-at --address 0x1000000000000000000000000000000000000001 --index 0x0 --value 0x2a --session docs --run --json
+node "$TEVM_CLI" deploy --bytecode 0x6080604052348015600e575f5ffd5b5060e48061001b5f395ff3fe6080604052348015600e575f5ffd5b50600436106030575f3560e01c80633fb5c1cb1460345780638381f58a146045575b5f5ffd5b6043603f3660046098565b605e565b005b604c5f5481565b60405190815260200160405180910390f35b5f8190556040518181527f2fd81fd19d3c5c4b396dd13f451dafc8bcac1b3094c49c5fa90e68456323f0e39060200160405180910390a150565b5f6020828403121560a7575f5ffd5b503591905056fea26469706673582212203ef1a75b09ee91fb7f995d62885094508a883f40d776c10ba4f1d1427a64bd8b64736f6c63430008230033 --abi artifacts/Counter.abi.json --args [] --skip-balance --session docs --run --json
 ```
 
 Output captured from the final command:

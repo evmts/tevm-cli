@@ -4,12 +4,13 @@
 
 ## Working example
 
-The commands below were run with `@tevm/cli@1.0.0-rc.151`. They create their own local prerequisites or use the named public endpoint, so no hidden process is required.
+[Build the CLI and export `TEVM_CLI`](/getting-started) before running this example.
+Use a fresh working directory in the same shell. The sample output was recorded with
+`@tevm/cli@1.0.0-rc.151`.
 
 ```bash
-npm install --global @tevm/cli@1.0.0-rc.151
-tevm session docs --local --json
-tevm get-chain-id --session docs --run --json
+node "$TEVM_CLI" session docs --local --json
+node "$TEVM_CLI" get-chain-id --session docs --run --json
 ```
 
 Output captured from the final command:
