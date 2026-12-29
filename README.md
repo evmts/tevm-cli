@@ -42,20 +42,23 @@ The included example reads `20n` from `SimpleContract.get()`.
 ## Test the packed CLI outside the workspace
 
 After building the checkout, run these commands from the repository root.
-The isolated npm project uses the versions from the workspace lockfile.
+The isolated npm project uses the versions from the workspace lockfile. The subshell removes it on exit, including after a failed install.
 With `@tevm/evm@1.0.0-next.148`, a fresh install can select
 `@ethereumjs/evm@10.2.0`, which no longer exports `EOFContainer`. That stops
 the CLI before even `--help` can run.
 
 ```sh
-consumer=$(mktemp -d) &&
-archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer") &&
 (
-  cd "$consumer" &&
-  npm init -y &&
-  npm install --ignore-scripts --save-exact "./$archive" @ethereumjs/evm@10.1.2 @ethereumjs/vm@10.1.2 viem@2.46.0 &&
-  ./node_modules/.bin/tevm --version &&
-  TEVM_SESSION_DIR="$consumer/sessions" ./node_modules/.bin/tevm session local --local --json
+  consumer=$(mktemp -d) || exit 1
+  trap 'rm -r -- "$consumer"' EXIT
+  archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer") &&
+  (
+    cd "$consumer" &&
+    npm init -y &&
+    npm install --ignore-scripts --save-exact "./$archive" @ethereumjs/evm@10.1.2 @ethereumjs/vm@10.1.2 viem@2.46.0 &&
+    ./node_modules/.bin/tevm --version &&
+    TEVM_SESSION_DIR="$consumer/sessions" ./node_modules/.bin/tevm session local --local --json
+  )
 )
 ```
 
@@ -140,9 +143,12 @@ The fuzz runner rejects trial counts outside the safe integer range. For example
 
 The [tooling tests](scripts/tooling.test.mjs) run the benchmark reporter and check that each workload includes its interquartile range. They also check that fuzz seeds cover the unsigned 32-bit range and that a dropped argument fails the fuzz run.
 
+The [release and link checks](scripts/check-release-links.test.mjs) also verify that missing documentation inputs fail the scan.
+
 Run from the repository root.
 
 ```sh
+node --test scripts/check-release-links.test.mjs && sh scripts/check-release-links.sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm --filter @tevm/cli build
 node --test --test-concurrency=1 scripts/tooling.test.mjs scripts/check-dependencies.test.mjs

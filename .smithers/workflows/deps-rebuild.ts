@@ -22,7 +22,7 @@ const oidcAndDocsHygiene = CiJob.make('oidc-and-docs-hygiene', {
 	steps: [
 		{
 			name: 'verify-oidc-and-links',
-			run: 'test -s .github/workflows/release.yml && grep -q "id-token: write" .github/workflows/release.yml && ! grep -q "registry-url:" .github/workflows/release.yml && ! grep -q "NPM_TOKEN" .github/workflows/release.yml && ! grep -rn "utils.tevm.sh" docs/ README.md',
+			run: 'node --test scripts/check-release-links.test.mjs && sh scripts/check-release-links.sh',
 			timeoutSeconds: 60,
 		},
 		{
