@@ -117,6 +117,12 @@ With `create-event-filter`, an address alone selects all logs at that address.
 Pass `--abi` to select the events in a JSON ABI or ABI file. Use `--event-name`
 to select one event before supplying indexed values with `--args`.
 
+Pass `generate --include` a quoted list of Solidity globs. For example,
+`tevm generate contract Counter --include 'src/{Counter,OldCounter}.sol,lib/Counter.sol'`
+searches both directories. Only top-level commas separate patterns. Keep
+the list quoted so the shell leaves braces and wildcards intact. To match
+a literal comma in a name, use `\,` inside single quotes.
+
 `generate` exits with status 1 when a file fails, including when the output already
 exists. Use `--force` to regenerate existing files. When using `--output`, give
 your source files unique names, ignoring case, to avoid output collisions.

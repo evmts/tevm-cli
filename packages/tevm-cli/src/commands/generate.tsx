@@ -12,6 +12,7 @@ import { argument, option } from 'pastel'
 import { useEffect, useState } from 'react'
 import zod from 'zod'
 import RawOutput from '../components/RawOutput.js'
+import { splitIncludePatterns } from '../utils/include-patterns.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
 
 // Define FileAccessObject for use with the Tevm bundler
@@ -169,7 +170,7 @@ export default function Generate({ args, options }: Props) {
 				import('solc'),
 			])
 			const logProgress = process.env['TEVM_JSON'] === 'true' ? console.error : console.log
-			const includePatterns = options.include.split(',')
+			const includePatterns = splitIncludePatterns(options.include)
 			const errors: string[] = []
 			const generatedFiles: string[] = []
 

@@ -28,6 +28,19 @@ function generate(name: string, envJson: boolean, ...args: string[]) {
 	return r
 }
 describe('verbose generation in the built CLI', () => {
+	it('preserves commas inside globs while still selecting the next include', () => {
+		mkdirSync(join(cwd, 'extra'))
+		writeFileSync(join(cwd, 'extra', 'CounterTwo.sol'), 'pragma solidity ^0.8.20; contract CounterTwo {}')
+		writeFileSync(join(cwd, 'src', 'CounterOther.sol'), 'pragma solidity ^0.8.20; contract CounterOther {}')
+		const r = generate('Counter', true, '--include', 'src/{Counter,Unused}.sol,extra/Counter[T,]wo.sol')
+		expect(r.status, r.stdout + r.stderr).toBe(0)
+		const data = JSON.parse(r.stdout)
+		expect(data).toMatchObject({ ok: true, command: 'generate' })
+		expect(data.result.files).toHaveLength(2)
+		expect(existsSync(join(cwd, 'src', 'Counter.sol.ts'))).toBe(true)
+		expect(existsSync(join(cwd, 'extra', 'CounterTwo.sol.ts'))).toBe(true)
+		expect(existsSync(join(cwd, 'src', 'CounterOther.sol.ts'))).toBe(false)
+	}, 75000)
 	it('separates progress and generated paths from JSON', () => {
 		const r = generate('Counter', false, '--verbose', '--json')
 		expect(r.status).toBe(0)
