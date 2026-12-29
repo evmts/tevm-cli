@@ -41,26 +41,21 @@ The included example reads `20n` from `SimpleContract.get()`.
 
 ## Test the packed CLI outside the workspace
 
-After building the checkout, run these commands from the repository root.
-The isolated npm project uses the versions from the workspace lockfile. The subshell removes it on exit, including after a failed install.
-With `@tevm/evm@1.0.0-next.148`, a fresh install can select
-`@ethereumjs/evm@10.2.0`, which no longer exports `EOFContainer`. That stops
-the CLI before even `--help` can run.
+After building the checkout, run this test from the repository root.
 
 ```sh
-(
-  consumer=$(mktemp -d) || exit 1
-  trap 'rm -r -- "$consumer"' EXIT
-  archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer") &&
-  (
-    cd "$consumer" &&
-    npm init -y &&
-    npm install --ignore-scripts --save-exact "./$archive" @ethereumjs/evm@10.1.2 @ethereumjs/vm@10.1.2 viem@2.46.0 &&
-    ./node_modules/.bin/tevm --version &&
-    TEVM_SESSION_DIR="$consumer/sessions" ./node_modules/.bin/tevm session local --local --json
-  )
-)
+pnpm test:pack
 ```
+
+The root `pnpm test` also runs this check. It needs npm registry access.
+The test installs only the npm archive in a temporary project with no workspace
+lockfile or consumer overrides. It checks help, a JSON failure and a local
+session, then removes the project even on failure.
+
+The CLI specifies EthereumJS EVM and VM 10.1.2 directly because
+`@tevm/evm@1.0.0-next.148` imports `EOFContainer`. With EthereumJS 10.2.0,
+that export is missing and even `tevm --help` fails at startup. Recheck the
+packed CLI when updating these dependencies.
 
 ## Development
 

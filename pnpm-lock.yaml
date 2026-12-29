@@ -234,6 +234,12 @@ importers:
 
   packages/tevm-cli:
     dependencies:
+      '@ethereumjs/evm':
+        specifier: 10.1.2
+        version: 10.1.2(supports-color@8.1.1)
+      '@ethereumjs/vm':
+        specifier: 10.1.2
+        version: 10.1.2(supports-color@8.1.1)
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)

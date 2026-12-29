@@ -19,7 +19,8 @@
 		"format": "biome format . --write",
 		"lint": "biome check .",
 		"release": "pnpm build && changeset publish",
-		"test": "pnpm --recursive run test",
+		"test": "pnpm --recursive run test && pnpm run test:pack",
+		"test:pack": "bash scripts/check-packed-cli.sh",
 		"test:fuzz": "node scripts/fuzz.mjs && pnpm --filter @tevm/cli test:fuzz && pnpm --filter tevm-run test:fuzz",
 		"typecheck": "pnpm --recursive run typecheck"
 	},

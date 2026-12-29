@@ -52,6 +52,8 @@
 		"dist"
 	],
 	"dependencies": {
+		"@ethereumjs/evm": "10.1.2",
+		"@ethereumjs/vm": "10.1.2",
 		"@tanstack/react-query": "^5.108.9",
 		"@tevm/actions": "^1.0.0-next.149",
 		"@tevm/base-bundler": "^1.0.0-next.149",
