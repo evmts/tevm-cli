@@ -37,7 +37,7 @@ export const run = async ([scriptPath, ...positionals] = parseArgs(process.argv)
 	}
 	try {
 		console.log(`[tevm-run] ${scriptPath}`)
-		return await $`bun ${runArgs(scriptPath, positionals)}`
+		return await $`bun ${runArgs(scriptPath, positionals)}`.throws(true)
 	} catch (err) {
 		if (!isShellError(err)) throw err
 		console.log('error')

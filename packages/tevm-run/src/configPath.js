@@ -1,6 +1,6 @@
 import { mkdtempSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
@@ -62,21 +62,27 @@ export const resolveConfigPath = () => {
 	if (cachedRuntimeConfigPath) {
 		return cachedRuntimeConfigPath
 	}
-	const directory = mkdtempSync(join(tmpdir(), 'tevm-run-'))
+	const directory = mkdtempSync(resolve(tmpdir(), 'tevm-run-'))
 	const runtimeConfigPath = join(directory, 'bunfig.toml')
-	process.once('exit', () => {
+	const cleanup = () => {
 		try {
 			rmSync(runtimeConfigPath, { force: true })
 			rmdirSync(directory)
 		} catch {
 			// Only remove our own file. A cleanup failure must not change the script's exit status.
 		}
-	})
+	}
 	const preload = JSON.stringify(pluginsPath)
-	writeFileSync(
-		runtimeConfigPath,
-		`preload = [${preload}]\n[install]\nauto = "fallback"\n[test]\npreload = [${preload}]\n`,
-	)
+	try {
+		writeFileSync(
+			runtimeConfigPath,
+			`preload = [${preload}]\n[install]\nauto = "fallback"\n[test]\npreload = [${preload}]\n`,
+		)
+	} catch (error) {
+		cleanup()
+		throw error
+	}
+	process.once('exit', cleanup)
 	cachedRuntimeConfigPath = runtimeConfigPath
 	return runtimeConfigPath
 }

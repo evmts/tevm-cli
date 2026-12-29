@@ -123,6 +123,62 @@ describe('installed tevm-run consumer', () => {
 	)
 
 	it(
+		'keeps a relative temp directory usable across directory changes and cleans it up',
+		() => {
+			const { consumer, cwd } = install()
+			const { stdout } = consumer(`
+			import { mkdirSync, existsSync } from 'node:fs'
+			import { isAbsolute } from 'node:path'
+			mkdirSync('temp')
+			process.env.TMPDIR = process.env.TEMP = process.env.TMP = 'temp'
+			const file = runner.resolveConfigPath()
+			process.chdir('temp')
+			console.log(JSON.stringify([file, isAbsolute(file), existsSync(runner.resolveConfigPath())]))
+		`)
+			const [file, absolute, readable] = JSON.parse(stdout)
+			expect(absolute).toBe(true)
+			expect(readable).toBe(true)
+			expect(dirname(dirname(file))).toBe(join(cwd, 'temp'))
+			expect(existsSync(dirname(file))).toBe(false)
+		},
+		timeout + 5000,
+	)
+
+	it(
+		'removes partial writes immediately and only attaches an exit hook on success',
+		() => {
+			const { spawn, write } = install()
+			write(
+				'fail.ts',
+				`
+			import { mock } from 'bun:test'
+			import * as fs from 'node:fs'
+			const real = { ...fs }
+			let failures = 2
+			mock.module('node:fs', () => ({
+				...real,
+				writeFileSync(path, data) {
+					real.writeFileSync(path, data)
+					if (failures-- > 0) throw Error('disk full')
+				}
+			}))
+			const { resolveConfigPath } = await import('tevm-run')
+			const before = process.listenerCount('exit')
+			for (let i = 0; i < 2; i++) {
+				try { resolveConfigPath() } catch (error) { console.log(error.message) }
+			}
+			console.log('left', real.readdirSync('.').filter(name => name.startsWith('tevm-run-')).length)
+			console.log('hooks', process.listenerCount('exit') - before)
+			console.log('retry', real.existsSync(resolveConfigPath()), process.listenerCount('exit') - before)
+		`,
+			)
+			const { stdout } = spawn(['./fail.ts'])
+			expect(stdout).toBe('disk full\ndisk full\nleft 0\nhooks 0\nretry true 1\n')
+		},
+		timeout + 5000,
+	)
+
+	it(
 		'leaves unrelated sibling files in the config directory without changing the exit status',
 		() => {
 			const { consumer } = install()
@@ -181,6 +237,22 @@ describe('installed tevm-run consumer', () => {
 			)
 			const { stdout } = spawn(['./wrapper.ts', './unselected.ts', 'ignored'])
 			expect(stdout).toBe('[tevm-run] ./script.ts\n["chosen"]\ncaptured ["chosen"]\n')
+		},
+		timeout + 5000,
+	)
+
+	it(
+		'rejects a nonzero exit even when the caller disabled shell exceptions',
+		() => {
+			const { write, consumer } = install()
+			write('failed.ts', 'process.exit(17)')
+			const { stdout } = consumer(`
+			import { $ } from 'bun'
+			$.nothrow()
+			try { await runner.run(['./failed.ts']) } catch (error) { console.log('rejected', error.cause.exitCode) }
+			console.log('caller', (await $\`bun ./failed.ts\`).exitCode)
+		`)
+			expect(stdout).toEndWith('rejected 17\ncaller 17\n')
 		},
 		timeout + 5000,
 	)
@@ -367,6 +439,27 @@ describe('lazy Solidity peer lifecycle', () => {
 			)
 			expect(stderr).toContain('cannot configure peer')
 			expect(stderr).not.toContain('did not register a Solidity loader')
+		},
+		timeout + 5000,
+	)
+
+	it(
+		'retries a rejected peer setup on the next contract import',
+		() => {
+			const { stdout } = fixture(
+				`
+			if (!globalThis.attempted) {
+				globalThis.attempted = true
+				return Promise.reject(Error('setup unavailable'))
+			}
+			${loader}
+		`,
+				`
+			try { await import('./A.sol') } catch (error) { console.log(error.message) }
+			console.log('second', (await import('./B.s.sol')).default)
+		`,
+			)
+			expect(stdout).toEndWith('setup unavailable\nsetup\nload B.s.sol\nsecond B.s.sol\n')
 		},
 		timeout + 5000,
 	)

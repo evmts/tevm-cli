@@ -50,7 +50,11 @@ plugin({
 	name: 'tevm-run',
 	setup(build) {
 		build.onLoad({ filter: /\.sol$/ }, async (args) => {
-			pendingLoader ??= loadSolidityLoader()
+			// Share one attempt, but allow a later import to retry failed setup.
+			pendingLoader ??= loadSolidityLoader().catch((error) => {
+				pendingLoader = undefined
+				throw error
+			})
 			const load = await pendingLoader
 			return load(args)
 		})
