@@ -10,12 +10,19 @@ function generate(initial, args) {
 }
 generate(false, [])
 generate(true, [])
-const oracle = spawnSync('verify/lean/.lake/build/bin/oracle', {
-	input: cases.map((entry) => JSON.stringify(entry)).join('\n'),
-	encoding: 'utf8',
-})
-assert.equal(oracle.status, 0, oracle.stderr)
-const modes = oracle.stdout.trimEnd().split('\n')
+function runOracle(entries, args = []) {
+	const result = spawnSync('verify/lean/.lake/build/bin/oracle', args, {
+		input: entries.map((entry) => JSON.stringify(entry)).join('\n'),
+		encoding: 'utf8',
+	})
+	if (result.error?.code === 'ENOENT') {
+		throw new Error('Missing Lean oracle. Run (cd verify/lean && lake build) first.', { cause: result.error })
+	}
+	if (result.error) throw result.error
+	assert.equal(result.status, 0, result.stderr)
+	return result.stdout.trimEnd().split('\n')
+}
+const modes = runOracle(cases)
 assert.equal(modes.length, cases.length)
 for (const [index, [initial, args]] of cases.entries()) {
 	process.env['TEVM_JSON'] = String(initial)
@@ -39,12 +46,7 @@ for (const prefix of [['bun', 'wrapper.ts'], ['bun', '/bin/tevm-run'], ['tevm-ru
 		for (const a of words) for (const b of words) vectors.push([...prefix, ...script, a, b])
 	}
 }
-const runner = spawnSync('verify/lean/.lake/build/bin/oracle', ['--runner'], {
-	input: vectors.map((v) => JSON.stringify(v)).join('\n'),
-	encoding: 'utf8',
-})
-assert.equal(runner.status, 0, runner.stderr)
-const positions = runner.stdout.trimEnd().split('\n')
+const positions = runOracle(vectors, ['--runner'])
 assert.equal(positions.length, vectors.length)
 for (const [index, argv] of vectors.entries()) {
 	assert.deepEqual(parseArgs(argv).positionals, JSON.parse(positions[index]), JSON.stringify(argv))
