@@ -86,8 +86,8 @@ Tevm configuration the plugin can log `FailedToReadConfigError` followed by
 `Using default config.` before the result. The default settings work for
 this counter.
 
-The runner logs the script path and forwards
-arguments after it unchanged, including flags. The script's own output also
+The runner requires a nonempty script path. It logs that path and forwards
+arguments after it unchanged, including flags and empty strings. The script's own output also
 appears in the terminal.
 
 ```sh

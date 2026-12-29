@@ -32,7 +32,7 @@ const isShellError = (err) =>
  * ```
  */
 export const run = async ([scriptPath, ...positionals] = parseArgs(process.argv).positionals) => {
-	if (scriptPath === undefined) {
+	if (scriptPath === undefined || scriptPath === '') {
 		throw new Error('No script path provided.')
 	}
 	try {

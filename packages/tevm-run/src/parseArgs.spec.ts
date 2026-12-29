@@ -35,6 +35,12 @@ describe(parseArgs.name, () => {
 		expect(() => parseArgs(['bun', 'tevm-run', '--watch', './s.ts'])).toThrow(TypeError)
 	})
 
+	it('rejects empty paths without promoting a later argument to the script', () => {
+		expect(() => parseArgs(['tevm-run', '', 'later.ts'])).toThrow('No script path provided.')
+		expect(() => parseArgs(['bun', 'tevm-run', '--', '', 'later.ts'])).toThrow('No script path provided.')
+		expect(parseArgs(['tevm-run', ' ', '']).positionals).toEqual([' ', ''])
+	})
+
 	it('throws if no script path is provided', () => {
 		expect(() => parseArgs(['bunx', 'tevm-run'])).toThrow('No script path provided.')
 		expect(() => parseArgs(['bunx', 'tevm-run', '--'])).toThrow('No script path provided.')

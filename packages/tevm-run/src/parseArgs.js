@@ -31,7 +31,7 @@ export const parseArgs = (rawArgs) => {
 	const afterEntry = rawArgs.slice(ENTRY_POINT.test(rawArgs[0] ?? '') ? 1 : 2)
 	const positionals = afterEntry[0] === '--' ? afterEntry.slice(1) : afterEntry
 	const scriptPath = positionals[0]
-	if (scriptPath === undefined) {
+	if (scriptPath === undefined || scriptPath === '') {
 		console.error('Usage: tevm-run <scriptPath> [positionals...]')
 		throw new Error('No script path provided.')
 	}

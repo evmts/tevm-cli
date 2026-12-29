@@ -18,11 +18,14 @@ import { resolveConfigPath } from './configPath.js'
  * // ['run', '--config=/tmp/tevm-run-XXXX/bunfig.toml', '--install=fallback', './script.ts', '--network', 'optimism']
  * ```
  */
-export const runArgs = (scriptPath, positionals) => [
-	'run',
-	`--config=${resolveConfigPath()}`,
-	'--install=fallback',
-	// Keep a bare dash for stdin. Other leading dashes introduce filenames, not Bun options.
-	scriptPath.startsWith('-') && scriptPath !== '-' ? `./${scriptPath}` : scriptPath,
-	...positionals,
-]
+export const runArgs = (scriptPath, positionals) => {
+	if (scriptPath === '') throw new Error('No script path provided.')
+	return [
+		'run',
+		`--config=${resolveConfigPath()}`,
+		'--install=fallback',
+		// Keep a bare dash for stdin. Other leading dashes introduce filenames, not Bun options.
+		scriptPath.startsWith('-') && scriptPath !== '-' ? `./${scriptPath}` : scriptPath,
+		...positionals,
+	]
+}

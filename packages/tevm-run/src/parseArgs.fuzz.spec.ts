@@ -52,6 +52,7 @@ describe('parseArgs fuzz', () => {
 					return
 				}
 				expect(positionals.length).toBeGreaterThan(0)
+				expect(positionals[0]).not.toBe('')
 				expect(argv.slice(-positionals.length)).toEqual(positionals)
 			}),
 			{ numRuns: runs },

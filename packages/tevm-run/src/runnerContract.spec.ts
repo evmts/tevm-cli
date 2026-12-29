@@ -81,6 +81,8 @@ describe('public runner configuration', () => {
 		const log = spyOn(console, 'log').mockImplementation(() => {})
 		try {
 			await expect(run([])).rejects.toThrow('No script path provided.')
+			await expect(run(['', 'later.ts'])).rejects.toThrow('No script path provided.')
+			expect(() => runArgs('', ['later.ts'])).toThrow('No script path provided.')
 			expect(log.mock.calls).toEqual([])
 		} finally {
 			log.mockRestore()

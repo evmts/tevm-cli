@@ -224,6 +224,13 @@ describe('tevm-run binary', () => {
 		processTimeout + 5_000,
 	)
 
+	it('rejects an empty script path before starting Bun', async () => {
+		const { exitCode, stdout, stderr } = await tevmRun(['--', '', 'later.ts'])
+		expect(exitCode).toBe(1)
+		expect(stderr).toInclude('Usage: tevm-run <scriptPath> [positionals...]')
+		expect(stdout).not.toInclude('[tevm-run]')
+	})
+
 	it(
 		'prints usage and exits non-zero without a script path',
 		async () => {
