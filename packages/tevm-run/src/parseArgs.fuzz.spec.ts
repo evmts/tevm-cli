@@ -8,7 +8,7 @@ const entry = fc.constantFrom('tevm-run', 'tevm-run.js', '/usr/local/bin/tevm-ru
 const scriptPath = fc
 	.string({ minLength: 1, maxLength: 40 })
 	.filter((value) => !value.startsWith('-') && !/(^|[\\/])tevm-run(\.js)?$/.test(value))
-const forwarded = fc.array(fc.string({ maxLength: 30 }), { maxLength: 12 })
+const forwarded = fc.array(fc.oneof(fc.constant('--'), fc.string({ maxLength: 30 })), { maxLength: 12 })
 
 describe('parseArgs fuzz', () => {
 	// parseArgs prints usage before throwing; keep thousands of runs from flooding the log.
@@ -88,19 +88,22 @@ it('escapes only the selected dash-prefixed filename, never its repeated occurre
 		fc.property(fc.string({ minLength: 1, maxLength: 30 }), forwarded, (suffix, tail) => {
 			const name = `-${suffix}`
 			const vector = runArgs(name, [name, ...tail, name])
-			expect(vector.slice(3)).toEqual([`./${name}`, name, ...tail, name])
+			expect(vector[3]).toBe(`./${name}`)
+			expect(vector.slice(vector[4] === '--' ? 5 : 4)).toEqual([name, ...tail, name])
 		}),
 		{ numRuns: runs },
 	)
 })
 
-it('suffix extension commutes with script selection and Bun argument construction', () => {
+it('extending a script argument list preserves its contents after Bun consumes a leading separator', () => {
 	fc.assert(
 		fc.property(scriptPath, forwarded, forwarded, (script, before, after) => {
-			const prefix = runArgs(script, before)
+			const prefix = runArgs(script, before).slice(0, 4)
 			const argv = ['tevm-run', script, ...before, ...after]
 			const [selected, ...args] = parseArgs(argv).positionals
-			expect(runArgs(selected!, args)).toEqual([...prefix, ...after])
+			const built = runArgs(selected!, args)
+			expect(built.slice(0, 4)).toEqual(prefix)
+			expect(built.slice(built[4] === '--' ? 5 : 4)).toEqual([...before, ...after])
 		}),
 		{ numRuns: runs },
 	)

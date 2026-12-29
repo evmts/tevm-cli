@@ -96,7 +96,8 @@ bun "$TEVM_RUNNER" ./script.ts --network optimism
 
 For a filename starting with a dash, use an explicit path such as
 `bun "$TEVM_RUNNER" ./-file.ts --flag`. Bun consumes the first `--`
-before the runner sees it.
+before the runner sees it. A `--` **after** your script path belongs to the script.
+For example, `bun "$TEVM_RUNNER" ./script.ts -- value` delivers `["--", "value"]`.
 
 The package includes TypeScript declarations for `run`, `runArgs`, `parseArgs`,
 `resolveConfigPath`, `configPath`, `pluginsPath`, and `argsSchema`.

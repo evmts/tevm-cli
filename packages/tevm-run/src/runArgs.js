@@ -26,6 +26,8 @@ export const runArgs = (scriptPath, positionals) => {
 		'--install=fallback',
 		// Keep a bare dash for stdin. Other leading dashes introduce filenames, not Bun options.
 		scriptPath.startsWith('-') && scriptPath !== '-' ? `./${scriptPath}` : scriptPath,
+		// Bun consumes one leading separator after the script, including for stdin.
+		...(positionals[0] === '--' ? ['--'] : []),
 		...positionals,
 	]
 }

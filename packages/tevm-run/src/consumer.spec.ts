@@ -242,6 +242,20 @@ describe('installed tevm-run consumer', () => {
 	)
 
 	it(
+		'delivers literal separators to the script through both the binary and run()',
+		() => {
+			const { bin, write, consumer, spawn } = install()
+			write('echo.ts', 'console.log(JSON.stringify(process.argv.slice(2)))')
+			for (const args of [['--'], ['--', '--', '', 'end'], ['first', '--', 'last']]) {
+				const expected = `[tevm-run] ./echo.ts\n${JSON.stringify(args)}\n`
+				expect(spawn([bin, './echo.ts', ...args]).stdout).toBe(expected)
+				expect(consumer(`await runner.run(${JSON.stringify(['./echo.ts', ...args])})`).stdout).toBe(expected)
+			}
+		},
+		timeout + 5000,
+	)
+
+	it(
 		'rejects a nonzero exit even when the caller disabled shell exceptions',
 		() => {
 			const { write, consumer } = install()

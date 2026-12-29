@@ -88,7 +88,8 @@ function runArgs(scriptPath: string, positionals: ReadonlyArray<string>): string
 ```
 
 Build the argument list `run` passes to `bun`. Use it to spawn Bun yourself with the same
-config `tevm-run` uses.
+config `tevm-run` uses. If the first argument for your script is a literal `--`, the
+command includes one extra `--` for Bun to consume. Later separators pass through unchanged.
 
 ```ts
 import { runArgs } from 'tevm-run'

@@ -52,7 +52,7 @@ describe('public runner configuration', () => {
 	it('allows a script path matching the entry point at both vector boundaries', () => {
 		const argv = ['tevm-run', 'tevm-run', '--', 'tevm-run']
 		const [script, ...tail] = parseArgs(argv).positionals
-		expect(runArgs(script!, tail).slice(3)).toEqual(argv.slice(1))
+		expect(runArgs(script!, tail).slice(3)).toEqual(['tevm-run', '--', '--', 'tevm-run'])
 	})
 
 	it('keeps launch syntax case sensitive even for uppercase runtime names', () => {
@@ -147,7 +147,7 @@ describe('argument pipeline properties', () => {
 			fc.property(fc.integer({ min: 1, max: 20 }), values, (count, tail) => {
 				const separators = Array.from({ length: count }, () => '--')
 				const [script, ...rest] = parseArgs(['tevm-run', '--', '-', ...separators, ...tail]).positionals
-				expect(runArgs(script!, rest).slice(3)).toEqual(['-', ...separators, ...tail])
+				expect(runArgs(script!, rest).slice(3)).toEqual(['-', '--', ...separators, ...tail])
 			}),
 			settings,
 		)
@@ -160,7 +160,8 @@ describe('argument pipeline properties', () => {
 				const parsed = parseArgs(raw).positionals
 				const command = runArgs(parsed[0]!, parsed.slice(1))
 				parsed.fill('edited')
-				expect(command.slice(3)).toEqual(['demo.ts', ...tail])
+				expect(command[3]).toBe('demo.ts')
+				expect(command.slice(command[4] === '--' ? 5 : 4)).toEqual(tail)
 				command.splice(3)
 				expect(raw).toEqual(['tevm-run', 'demo.ts', ...tail])
 			}),

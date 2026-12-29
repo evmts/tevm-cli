@@ -4,6 +4,6 @@
 	"packages/tevm-run/src/tevm-run.js": "fc626bff219f80d09a53ad0939c28ae71a470941a025da6cc32ca1f3216d95e3",
 	"packages/tevm-run/src/run.js": "d3bdf2e3c310789416c90914bc24d54c64333588404f20b88fe2cb61cf8ffe4e",
 	"packages/tevm-cli/src/utils/session.ts": "b8acf39b5a4b08a0cc1509d5669e6ce5cb2944513969d0cc4e2eb8b812369141",
-	"packages/tevm-run/src/runArgs.js": "984f621f72063323a95fd560ef96a01ca9f47f6b5ee5818ef4ca84063d86f22d",
+	"packages/tevm-run/src/runArgs.js": "1134df44975c82e3c5113f805285e282bf5aa2ee04dd66f00138ce316d607974",
 	"packages/tevm-run/src/parseArgs.js": "09b6356098810b7cfeb9a2840b01ca7ebe71b9ac498cab201b0de092790cc8ec"
 }
