@@ -11,7 +11,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parent
 pins = json.loads((root / "model_pins.json").read_text())
 required = {"packages/tevm-cli/src/utils/global-options.ts", "packages/tevm-cli/src/utils/session.ts"} | {
-    f"packages/tevm-run/src/{name}.js" for name in ("configPath", "tevm-run", "run", "runArgs")
+    f"packages/tevm-run/src/{name}.js" for name in ("configPath", "tevm-run", "parseArgs", "run", "runArgs")
 }
 if set(pins) != required:
     raise SystemExit("incomplete source pin inventory")

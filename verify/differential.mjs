@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mock } from 'node:test'
 import { formatGlobalOptionsError, normalizeGlobalOptions } from '../packages/tevm-cli/dist/utils/global-options.js'
 
 const tokens = ['--json', '--no-json', '--json=false', '--json=FALSE', '--json=', '--session=demo', 'call']
@@ -42,13 +43,26 @@ const { parseArgs } = await import('../packages/tevm-run/src/parseArgs.js')
 const vectors = []
 const words = ['tevm-run', 'tevm-run.js', '/pkg/tevm-run', 'C:\\bin\\tevm-run.js', '--', '--flag', 'two words', '']
 for (const prefix of [['bun', 'wrapper.ts'], ['bun', '/bin/tevm-run'], ['tevm-run'], ['C:\\bin\\tevm-run.js']]) {
-	for (const script of [['./s.ts'], ['tevm-run'], ['--', '--'], ['--', '-file']]) {
+	for (const script of [['./s.ts'], ['tevm-run'], ['--', '--'], ['--', '-file'], [''], ['--', '']]) {
 		for (const a of words) for (const b of words) vectors.push([...prefix, ...script, a, b])
 	}
 }
 const positions = runOracle(vectors, ['--runner'])
 assert.equal(positions.length, vectors.length)
 for (const [index, argv] of vectors.entries()) {
-	assert.deepEqual(parseArgs(argv).positionals, JSON.parse(positions[index]), JSON.stringify(argv))
+	// Lean strips the runner prefix. Validation must reject an empty first
+	// positional without promoting a later argument or rejecting empty tails.
+	const expected = JSON.parse(positions[index])
+	if (expected[0] === '') {
+		const usage = mock.method(console, 'error', () => {})
+		try {
+			assert.throws(() => parseArgs(argv), /No script path provided/, JSON.stringify(argv))
+			assert.equal(usage.mock.callCount(), 1)
+		} finally {
+			usage.mock.restore()
+		}
+	} else {
+		assert.deepEqual(parseArgs(argv).positionals, expected, JSON.stringify(argv))
+	}
 }
 console.log(`${vectors.length} runner vectors passed`)

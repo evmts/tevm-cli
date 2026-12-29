@@ -128,9 +128,9 @@ MIT
 | Gate | Command | Coverage |
 | --- | --- | --- |
 | Unit and integration | `pnpm test` | Exercises both binaries, persisted sessions, Solidity imports and pinned-chain RPC responses. Configure the mainnet and Optimism RPC variables for live tests in CI. |
-| JSON mode | `(cd verify/lean && lake build) && node verify/differential.mjs` | After building the CLI, checks JSON mode against the Lean model, error routing and JSON error envelopes across 5,602 argument vectors. Also compares 1,024 runner argument vectors with the Lean model. |
-| SMT | `python3 verify/smt/run_smt_suite.py` | Checks 6 production file digests, then asks Z3 for satisfiable premises and an unsatisfiable counterexample for each of 5 models. The path model assumes POSIX mkdtemp semantics. |
-| Runtime boundaries | `python3 scripts/check-safety-audit.py` | Reconciles 30 reviewed runtime file hashes in [SAFETY.md](SAFETY.md) against the production scanner. |
+| JSON mode | `(cd verify/lean && lake build) && node verify/differential.mjs` | After building the CLI, checks JSON mode against the Lean model, error routing and JSON error envelopes across 5,602 argument vectors. Also compares 1,536 runner argument vectors with the Lean prefix model and verifies that empty script paths fail. |
+| SMT | `python3 verify/smt/run_smt_suite.py` | Checks 7 production file digests, then asks Z3 for satisfiable premises and an unsatisfiable counterexample for each of 5 models. The path model assumes POSIX mkdtemp semantics. |
+| Runtime boundaries | `python3 scripts/check-safety-audit.py` | Reconciles 29 reviewed runtime file hashes in [SAFETY.md](SAFETY.md) against the production scanner. |
 | Fuzzing | `pnpm test:fuzz` | Exercises CLI options, session names, JSON envelopes and script argument forwarding. |
 | Benchmarks | `pnpm bench -- --json` | Checks expected outputs before timing 7 workloads. Reports p50, p95, p99, IQR and operations per second. |
 
