@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -72,4 +72,24 @@ test('rejects rounded trial counts before requiring the built CLI', () => {
 	})
 	assert.equal(result.status, 1)
 	assert.match(result.stderr, /Invalid --trials value: 9007199254740993/)
+})
+
+test('packed CLI check cleans a relative temporary directory after installation fails', (t) => {
+	const cwd = mkdtempSync(join(tmpdir(), 'packed cli '))
+	t.after(() => rmSync(cwd, { recursive: true, force: true }))
+	mkdirSync(join(cwd, 'packages/tevm-cli'), { recursive: true })
+	mkdirSync(join(cwd, 'scratch'))
+	const command = (name, body) => writeFileSync(join(cwd, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 })
+	command('mktemp', 'mkdir "scratch/consumer dir" && echo "scratch/consumer dir"')
+	command(
+		'npm',
+		'if [ "$1" = pack ]; then touch "$5/test.tgz" && echo test.tgz; else test -f ./test.tgz && exit 42; fi',
+	)
+	const result = spawnSync('bash', [join(root, 'scripts/check-packed-cli.sh')], {
+		cwd,
+		env: { ...process.env, PATH: `${cwd}:${process.env.PATH}` },
+		encoding: 'utf8',
+	})
+	assert.equal(result.status, 42, result.stderr)
+	assert.deepEqual(readdirSync(join(cwd, 'scratch')), [])
 })

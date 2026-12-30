@@ -2,7 +2,13 @@
 set -euo pipefail
 
 # Exercise npm's own resolution outside the pnpm workspace.
+unset CDPATH
 consumer=$(mktemp -d)
+# Keep the destination and exit trap anchored across both directory changes.
+case "$consumer" in
+    /*) ;;
+    *) consumer="$PWD/$consumer" ;;
+esac
 trap 'rm -r -- "$consumer"' EXIT
 archive=$(cd packages/tevm-cli && npm pack --silent --ignore-scripts --pack-destination "$consumer")
 cd "$consumer"
