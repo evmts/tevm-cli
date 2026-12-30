@@ -138,6 +138,8 @@ The fuzz runner rejects trial counts outside the safe integer range. For example
 
 The [tooling tests](scripts/tooling.test.mjs) run the benchmark reporter and check that each workload includes its interquartile range. They also check that fuzz seeds cover the unsigned 32-bit range and that a dropped argument fails the fuzz run.
 
+The packed CLI regression uses a relative temporary path with a space and simulates a failed npm install. It checks that the script returns the install error and removes the temporary project even after changing directories.
+
 The [release and link checks](scripts/check-release-links.test.mjs) also verify that missing documentation inputs fail the scan.
 
 Run from the repository root.
