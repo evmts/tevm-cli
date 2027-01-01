@@ -56,6 +56,55 @@ describe('event selection', () => {
 	})
 })
 
+function* orderedSubsets<T>(items: T[]): Generator<T[]> {
+	yield []
+	for (const item of items) {
+		for (const rest of orderedSubsets(items.filter((other) => other !== item))) yield [item, ...rest]
+	}
+}
+
+describe('event selection across ABI orderings', () => {
+	const flag = { type: 'event', name: 'Tick', inputs: [{ name: 'value', type: 'bool', indexed: true }] }
+	const amount = { ...flag, inputs: [...flag.inputs, { name: 'amount', type: 'uint256', indexed: false }] }
+	const lowercase = { ...flag, name: 'tick' }
+	const failure = { type: 'error', name: 'Tick', inputs: [] }
+	const range = { address: '0x0000000000000000000000000000000000000001', fromBlock: '0x00', toBlock: 'finalized' }
+
+	it.each([
+		{ args: [], needsName: false },
+		{ args: {}, needsName: false },
+		{ args: [null], needsName: true },
+		{ args: { value: false }, needsName: true },
+	])('preserves order or selects one exact event with args $args', ({ args, needsName }) => {
+		let checked = 0
+		for (const entries of orderedSubsets([amount, flag, lowercase, failure])) {
+			// Use known fixture identities, independent of the ABI parser's type and name checks.
+			const selectors = [
+				{ eventName: undefined, matches: entries.filter((entry) => entry !== failure) },
+				{ eventName: 'Tick', matches: [amount, flag].filter((entry) => entries.includes(entry)) },
+				{ eventName: 'tick', matches: entries.includes(lowercase) ? [lowercase] : [] },
+			]
+			for (const { eventName, matches } of selectors) {
+				const options = { ...range, abi: JSON.stringify(entries), eventName, args: JSON.stringify(args) }
+				const select = () => eventFilterParams(options)
+				const context = JSON.stringify(options)
+				if (eventName === undefined && needsName) {
+					expect(select, context).toThrow('--args requires --event-name')
+				} else if (eventName === undefined && !matches.length) {
+					expect(select, context).toThrow('ABI contains no events')
+				} else if (eventName !== undefined && matches.length !== 1) {
+					expect(select, context).toThrow(`Expected one ABI event named "${eventName}", found ${matches.length}`)
+				} else {
+					const selected = eventName === undefined ? { events: matches } : { event: matches[0] }
+					expect(select(), context).toStrictEqual({ ...range, fromBlock: 0n, args, ...selected })
+				}
+				checked++
+			}
+		}
+		expect(checked).toBe(65 * 3)
+	})
+})
+
 describe('filter argument and range conversion', () => {
 	it('keeps large decimal and hexadecimal endpoints exact', () => {
 		const result = eventFilterParams({ fromBlock: '9007199254740993', toBlock: '0x2000000000000A' })
