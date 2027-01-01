@@ -1,0 +1,147 @@
+{
+	"retrieved": "2026-12-25",
+	"packages": {
+		"@tevm/cli": {
+			"source": "https://registry.npmjs.org/@tevm/cli",
+			"publishedVersions": 51,
+			"latestTag": {
+				"version": "0.0.0",
+				"date": "2024-01-29",
+				"bin": {
+					"create-tevm-app": "dist/create-tevm-app.js"
+				}
+			},
+			"newest": {
+				"version": "1.0.0-rc.151",
+				"date": "2026-05-22",
+				"bin": {
+					"cli": "dist/cli.js"
+				}
+			},
+			"versionsPerQuarter": {
+				"2024Q1": 3,
+				"2024Q2": 10,
+				"2024Q3": 15,
+				"2024Q4": 7,
+				"2025Q1": 7,
+				"2025Q2": 7,
+				"2025Q4": 1,
+				"2026Q2": 1
+			},
+			"has1.0.0": false,
+			"binaryNames": {
+				"create-tevm-app": 16,
+				"tevm-cli": 19,
+				"cli": 16
+			}
+		},
+		"tevm-run": {
+			"source": "https://registry.npmjs.org/tevm-run",
+			"publishedVersions": 46,
+			"latestTag": {
+				"version": "1.0.0-next.148",
+				"date": "2025-10-04",
+				"bin": {
+					"tevm-run": "src/tevm-run.js"
+				}
+			},
+			"newest": {
+				"version": "1.0.0-rc.153",
+				"date": "2026-07-30",
+				"bin": {
+					"tevm-run": "src/tevm-run.js"
+				}
+			},
+			"versionsPerQuarter": {
+				"2024Q3": 18,
+				"2024Q4": 7,
+				"2025Q1": 11,
+				"2025Q2": 7,
+				"2025Q4": 1,
+				"2026Q2": 1,
+				"2026Q3": 1
+			},
+			"has1.0.0": false
+		},
+		"hardhat": {
+			"source": "https://registry.npmjs.org/hardhat",
+			"publishedVersions": 296,
+			"latestTag": {
+				"version": "3.25.0",
+				"date": "2026-12-09",
+				"bin": {
+					"hhu": "dist/src/hhu.js",
+					"hardhat": "dist/src/cli.js"
+				}
+			},
+			"newest": {
+				"version": "3.25.0",
+				"date": "2026-12-09",
+				"bin": {
+					"hhu": "dist/src/hhu.js",
+					"hardhat": "dist/src/cli.js"
+				}
+			},
+			"description": "Hardhat is an extensible developer tool that helps smart contract developers increase productivity by reliably bringing together the tools they want."
+		},
+		"@foundry-rs/forge": {
+			"source": "https://registry.npmjs.org/@foundry-rs/forge",
+			"publishedVersions": 250,
+			"latestTag": {
+				"version": "1.7.1",
+				"date": "2026-05-08",
+				"bin": {
+					"forge": "bin.mjs"
+				}
+			},
+			"newest": {
+				"version": "1.7.2-nightly.20260518.0d3c40e",
+				"date": "2026-05-18",
+				"bin": {
+					"forge": "bin.mjs"
+				}
+			},
+			"description": "Fast and flexible Ethereum testing framework"
+		},
+		"@foundry-rs/anvil": {
+			"source": "https://registry.npmjs.org/@foundry-rs/anvil",
+			"publishedVersions": 183,
+			"latestTag": {
+				"version": "1.7.1",
+				"date": "2026-05-08",
+				"bin": {
+					"anvil": "bin.mjs"
+				}
+			},
+			"newest": {
+				"version": "1.7.2-nightly.20260518.0d3c40e",
+				"date": "2026-05-18",
+				"bin": {
+					"anvil": "bin.mjs"
+				}
+			},
+			"description": "Anvil is a fast local Ethereum development node"
+		},
+		"ganache": {
+			"source": "https://registry.npmjs.org/ganache",
+			"publishedVersions": 124,
+			"latestTag": {
+				"version": "7.9.2",
+				"date": "2023-12-21",
+				"bin": {
+					"ganache": "dist/node/cli.js",
+					"ganache-cli": "dist/node/cli.js"
+				}
+			},
+			"newest": {
+				"version": "7.9.2",
+				"date": "2023-12-21",
+				"bin": {
+					"ganache": "dist/node/cli.js",
+					"ganache-cli": "dist/node/cli.js"
+				}
+			},
+			"description": "A library and cli to create a local blockchain for fast Ethereum development."
+		}
+	}
+}

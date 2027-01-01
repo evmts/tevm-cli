@@ -1,0 +1,83 @@
+{
+	"repository": "https://github.com/evmts/tevm-cli",
+	"commit": "fa12fb25f6a25bf7e63bfbf269156fcfd84c3a32",
+	"commitDate": "2026-12-19",
+	"sourceVersion": "1.0.0",
+	"excerpts": {
+		"argv": {
+			"path": "packages/tevm-cli/src/utils/global-options.ts",
+			"firstLine": 37,
+			"lines": [
+				"\t\tif (value === '--session') {",
+				"\t\t\tconst name = argv[index + 1]",
+				"\t\t\tif (!name || name.startsWith('-')) {",
+				"\t\t\t\tthrow new Error('--session requires a name')",
+				"\t\t\t}",
+				"\t\t\tsession = name",
+				"\t\t\tindex++",
+				"\t\t\tcontinue",
+				"\t\t}"
+			]
+		},
+		"edit": {
+			"path": "packages/tevm-cli/src/commands/setStorageAt.tsx",
+			"firstLine": 134,
+			"lines": [
+				"\t\texecuteAction: async (client: any, params: any): Promise<any> => {",
+				"\t\t\treturn await client.tevmSetAccount({",
+				"\t\t\t\taddress: params.address,",
+				"\t\t\t\tstateDiff: {",
+				"\t\t\t\t\t[params.index]: params.value,",
+				"\t\t\t\t},",
+				"\t\t\t})",
+				"\t\t},"
+			]
+		},
+		"load": {
+			"path": "packages/tevm-cli/src/hooks/useAction.tsx",
+			"firstLine": 195,
+			"lines": [
+				"\t\t\t\t\tif (session?.state) {",
+				"\t\t\t\t\t\tawait client.tevmLoadState(normalizeSessionState(session.state) as any)",
+				"\t\t\t\t\t}",
+				"\t\t\t\t\tif (session) {",
+				"\t\t\t\t\t\tawait restoreSessionBlockNumber(client, session)",
+				"\t\t\t\t\t}"
+			]
+		},
+		"pad": {
+			"path": "packages/tevm-cli/src/utils/session.ts",
+			"firstLine": 147,
+			"lines": [
+				"\t\tfor (const [slot, value] of Object.entries(storage)) {",
+				"\t\t\tif (typeof value === 'string' && /^0x[0-9a-fA-F]{1,63}$/.test(value)) {",
+				"\t\t\t\t;(storage as Record<string, unknown>)[slot] = `0x${value.slice(2).padStart(64, '0')}`",
+				"\t\t\t}",
+				"\t\t}"
+			]
+		},
+		"replay": {
+			"path": "packages/tevm-cli/src/utils/session.ts",
+			"firstLine": 119,
+			"lines": ["\tawait client.tevmMine({ blockCount: Number(difference), interval: 1 })"]
+		},
+		"write": {
+			"path": "packages/tevm-cli/src/utils/session.ts",
+			"firstLine": 70,
+			"lines": [
+				"\tconst temporaryPath = `${sessionPath}.${process.pid}.tmp`",
+				"\twriteFileSync(temporaryPath, `${JSON.stringify(session, null, 2)}\\n`, { mode: 0o600 })",
+				"\trenameSync(temporaryPath, sessionPath)"
+			]
+		},
+		"dump": {
+			"path": "packages/tevm-cli/src/hooks/useAction.tsx",
+			"firstLine": 207,
+			"lines": [
+				"\t\t\t\t\tconst sessionClient = client as any",
+				"\t\t\t\t\tconst state = await sessionClient.tevmDumpState()",
+				"\t\t\t\t\tconst blockNumber = (await sessionClient.getBlockNumber()).toString()"
+			]
+		}
+	}
+}

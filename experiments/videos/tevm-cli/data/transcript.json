@@ -1,0 +1,164 @@
+{
+	"node": "v26.15.1",
+	"storedSlot": {
+		"0x0000000000000000000000000000000000000000000000000000000000000000": "0x29"
+	},
+	"steps": [
+		{
+			"id": "version",
+			"args": ["--version"],
+			"exit": 0,
+			"stdout": "1.0.0"
+		},
+		{
+			"id": "create",
+			"args": ["create", "counter", "--json"],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"create\",\n  \"result\": {\n    \"path\": \"$WORK/counter\"\n  }\n}"
+		},
+		{
+			"id": "compile",
+			"args": ["compile", "--json"],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"compile\",\n  \"result\": {\n    \"artifacts\": [\n      \"artifacts/Counter.json\"\n    ]\n  }\n}"
+		},
+		{
+			"id": "session",
+			"args": ["session", "demo", "--local", "--json"],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"session\",\n  \"result\": {\n    \"version\": 1,\n    \"name\": \"demo\",\n    \"blockNumber\": \"0\",\n    \"updatedAt\": \"2026-12-25T06:05:31.859Z\",\n    \"path\": \"$WORK/sessions/demo.json\"\n  },\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "deploy",
+			"args": [
+				"deploy",
+				"--bytecode",
+				"0x6080604052348015600e575f5ffd5b5060ec8061001b5f395ff3fe6080604052348015600e575f5ffd5b5060043610603a575f3560e01c80633fb5c1cb14603e5780638381f58a14604f578063d09de08a146068575b5f5ffd5b604d6049366004607d565b5f55565b005b60565f5481565b60405190815260200160405180910390f35b604d5f805490806076836093565b9190505550565b5f60208284031215608c575f5ffd5b5035919050565b5f6001820160af57634e487b7160e01b5f52601160045260245ffd5b506001019056fea2646970667358221220aa717c0b16df79238f272c34fc342f94925fccd4c459b8dc14f82932498309b664736f6c63430008270033",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"deploy\",\n  \"result\": {\n    \"rawData\": \"0x6080604052348015600e575f5ffd5b5060043610603a575f3560e01c80633fb5c1cb14603e5780638381f58a14604f578063d09de08a146068575b5f5ffd5b604d6049366004607d565b5f55565b005b60565f5481565b60405190815260200160405180910390f35b604d5f805490806076836093565b9190505550565b5f60208284031215608c575f5ffd5b5035919050565b5f6001820160af57634e487b7160e01b5f52601160045260245ffd5b506001019056fea2646970667358221220aa717c0b16df79238f272c34fc342f94925fccd4c459b8dc14f82932498309b664736f6c63430008270033\",\n    \"executionGasUsed\": \"47297\",\n    \"totalGasSpent\": \"104475\",\n    \"minerValue\": \"104475000000000\",\n    \"amountSpent\": \"104475000731325\",\n    \"txHash\": \"0x114281efa55b35d44f196412b5f96a66287f6bff7fa96c35e84bd6c72ec6332c\",\n    \"selfdestruct\": [],\n    \"gas\": \"29942725\",\n    \"logs\": [],\n    \"createdAddresses\": [\n      \"0x5FbDB2315678afecb367f032d93F642f64180aa3\"\n    ],\n    \"createdAddress\": \"0x5FbDB2315678afecb367f032d93F642f64180aa3\"\n  },\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "read_before",
+			"args": [
+				"read-contract",
+				"--address",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--abi",
+				"abi.json",
+				"--function-name",
+				"number",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"read-contract\",\n  \"result\": \"0\",\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "set",
+			"args": [
+				"set-storage-at",
+				"--address",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--index",
+				"0x0",
+				"--value",
+				"41",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"set-storage-at\",\n  \"result\": {},\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "read_after",
+			"args": [
+				"read-contract",
+				"--address",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--abi",
+				"abi.json",
+				"--function-name",
+				"number",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"read-contract\",\n  \"result\": \"41\",\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "trace",
+			"args": [
+				"call",
+				"--to",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--data",
+				"0x8381f58a",
+				"--trace",
+				"--abi",
+				"abi.json",
+				"--session",
+				"demo",
+				"--run"
+			],
+			"exit": 0,
+			"stdout": "number() => 41 [gas 2281]"
+		},
+		{
+			"id": "missing",
+			"args": ["get-block-number", "--session", "nope", "--json"],
+			"exit": 1,
+			"stdout": "{\n  \"ok\": false,\n  \"command\": \"get-block-number\",\n  \"error\": {\n    \"message\": \"Session \\\"nope\\\" does not exist; create it with tevm session nope --local\"\n  },\n  \"session\": \"nope\"\n}"
+		},
+		{
+			"id": "tx",
+			"args": [
+				"contract",
+				"--to",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--abi",
+				"abi.json",
+				"--function-name",
+				"setNumber",
+				"--args",
+				"[7]",
+				"--create-transaction",
+				"always",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"contract\",\n  \"result\": {\n    \"rawData\": \"0x\",\n    \"executionGasUsed\": \"5187\",\n    \"totalGasSpent\": \"26391\",\n    \"minerValue\": \"26391000000000\",\n    \"amountSpent\": \"26391000184737\",\n    \"txHash\": \"0x689256b042ceb38aedea42f91be85ea6d62b0fd179d88465e0b77513c3b09126\",\n    \"selfdestruct\": [],\n    \"gas\": \"29973609\",\n    \"logs\": [],\n    \"createdAddresses\": []\n  },\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "read_after_tx",
+			"args": [
+				"read-contract",
+				"--address",
+				"0x5FbDB2315678afecb367f032d93F642f64180aa3",
+				"--abi",
+				"abi.json",
+				"--function-name",
+				"number",
+				"--session",
+				"demo",
+				"--json"
+			],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"read-contract\",\n  \"result\": \"41\",\n  \"session\": \"demo\"\n}"
+		},
+		{
+			"id": "height_after_tx",
+			"args": ["get-block-number", "--session", "demo", "--json"],
+			"exit": 0,
+			"stdout": "{\n  \"ok\": true,\n  \"command\": \"get-block-number\",\n  \"result\": \"0\",\n  \"session\": \"demo\"\n}"
+		}
+	]
+}
