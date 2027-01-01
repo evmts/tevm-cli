@@ -131,6 +131,34 @@ describe('tevm-run binary', () => {
 		},
 		processTimeout + 5000,
 	)
+
+	it(
+		'distinguishes stdin from files named - and -- when the arguments also start with separators',
+		() => {
+			const cwd = temporaryDirectory()
+			const script = (source: string) =>
+				`console.log(JSON.stringify([${JSON.stringify(source)}, ...process.argv.slice(2)]))`
+			writeFileSync(join(cwd, '-'), script('single dash file'))
+			writeFileSync(join(cwd, '--'), script('double dash file'))
+			const tail = ['--', '--', '', '-', '--config=script.toml', 'two words']
+			for (const [selection, expected] of [
+				[['-'], 'stdin'],
+				[['./-'], 'single dash file'],
+				// Bun consumes one separator, tevm-run consumes the next, and the third names the file.
+				[['--', '--', '--'], 'double dash file'],
+			] as const) {
+				const child = Bun.spawnSync([process.execPath, binary, ...selection, ...tail], {
+					cwd,
+					stdin: Buffer.from(script('stdin')),
+					timeout: processTimeout,
+				})
+				expect(child.exitCode, child.stderr.toString()).toBe(0)
+				expect(child.stdout.toString()).toBe(`[tevm-run] ${selection.at(-1)}\n${JSON.stringify([expected, ...tail])}\n`)
+			}
+		},
+		processTimeout + 5000,
+	)
+
 	it(
 		'runs a dash-prefixed filename after the argument separator',
 		async () => {
