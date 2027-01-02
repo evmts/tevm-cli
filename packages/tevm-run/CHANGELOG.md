@@ -1,5 +1,21 @@
 # tevm-run
 
+## 1.0.1
+
+### Patch Changes
+
+- [`195319f`](https://github.com/evmts/tevm-cli/commit/195319f679f63eff581605f0a3001656002aebd0) Thanks [@roninjin10](https://github.com/roninjin10)! - Keep script paths and forwarded arguments named tevm-run intact when a wrapper imports the runner.
+
+- [`23eaf23`](https://github.com/evmts/tevm-cli/commit/23eaf239e44c01ab4d75bf990ce69db377c5fca4) Thanks [@roninjin10](https://github.com/roninjin10)! - Reject an empty script path before launching Bun. Empty arguments after the script path are still forwarded unchanged.
+
+- [#8](https://github.com/evmts/tevm-cli/pull/8) [`329962d`](https://github.com/evmts/tevm-cli/commit/329962d4868fa94a56669ac08d8e88b5627c3302) Thanks [@roninjin10](https://github.com/roninjin10)! - Load `@tevm/bun-plugin` only when a script first loads a `.sol` file. Scripts without Solidity imports no longer pay about a second of startup for the compiler, read `tevm.config.json`, or print its log output.
+
+- [`e035bdb`](https://github.com/evmts/tevm-cli/commit/e035bdbda04c010c81c674f57d412c570ce4cb82) Thanks [@roninjin10](https://github.com/roninjin10)! - Preserve a literal `--` as the first script argument when launching Bun through the binary, `run` or `runArgs`.
+
+- [`07db77c`](https://github.com/evmts/tevm-cli/commit/07db77cf7c32e30887517b5eda35dc53c0803546) Thanks [@roninjin10](https://github.com/roninjin10)! - Retry failed Solidity loader setup on a later import. Keep the generated config usable after changing directories, clean up partial writes immediately, and reject failed scripts even when a caller enabled Bun shell's `nothrow` mode.
+
+- [`f2bcc7c`](https://github.com/evmts/tevm-cli/commit/f2bcc7c595d205296be4b31e19c25445246281fa) Thanks [@roninjin10](https://github.com/roninjin10)! - Handle dash-prefixed script filenames, clean up the temporary Bun configuration on exit and include TypeScript declarations for programmatic use.
+
 ## 1.0.0
 
 ### Patch Changes
